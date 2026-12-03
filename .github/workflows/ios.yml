@@ -1,0 +1,51 @@
+# Mac がなくても GitHub のクラウドの Mac で iPhone アプリをビルドする
+name: iOS app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Copy the web app into the iOS app
+        run: |
+          mkdir -p ios/Jisa/Web
+          cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png ios/Jisa/Web/
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build for the iOS Simulator (checks that everything compiles)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Jisa.xcodeproj -scheme Jisa -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 80
+
+      - name: Build an unsigned iPhone app (.ipa)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Jisa.xcodeproj -scheme Jisa -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 40
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Jisa.app Payload/
+          zip -qr Jisa-unsigned.ipa Payload
+
+      - name: Upload the unsigned .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jisa-unsigned-ipa
+          path: ios/Jisa-unsigned.ipa

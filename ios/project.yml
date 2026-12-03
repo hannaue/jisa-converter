@@ -1,0 +1,67 @@
+# XcodeGen の設定（Mac がなくても GitHub Actions の Mac で Xcode プロジェクトを生成してビルドする）
+name: Jisa
+options:
+  bundleIdPrefix: app.jisaconverter
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: ja
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Jisa:
+    type: application
+    platform: iOS
+    sources:
+      - path: Jisa
+        excludes:
+          - "Web/**"
+      - path: Shared
+      # Web 版（index.html など）をそのままアプリに同梱する。CI で ios/Jisa/Web にコピーしてから生成する
+      - path: Jisa/Web
+        type: folder
+        buildPhase: resources
+    info:
+      path: Jisa/Info.plist
+      properties:
+        CFBundleDisplayName: 時差
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Automatic
+        CFBundleURLTypes:
+          - CFBundleURLName: app.jisaconverter.Jisa
+            CFBundleURLSchemes: [jisa]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.jisaconverter.Jisa
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: 時差
+    dependencies:
+      - target: JisaControls
+        embed: true
+  JisaControls:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: JisaControls
+      - path: Shared
+    info:
+      path: JisaControls/Info.plist
+      properties:
+        CFBundleDisplayName: 時差
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.jisaconverter.Jisa.Controls
+        SKIP_INSTALL: YES

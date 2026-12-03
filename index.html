@@ -1,0 +1,2244 @@
+<!doctype html>
+<html lang="ja" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>時差コンバーター</title>
+<meta name="description" content="メッセージや音声から日時を読み取り、複数の場所の時刻に一発変換">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="時差">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#f2f2f7; --panel:#ffffff; --panel2:#eeeef3; --text:#000; --muted:#6c6c70; --border:#d8d8dd; --sep:rgba(60,60,67,.18);
+  --accent:#0f9488; --accent-weak:rgba(15,148,136,.12); --accent-text:#fff;
+  --day:#ffcc00; --eve:#ff9500; --night:#5e5ce6;
+  --warn:#c93400; --warn-bg:rgba(255,149,0,.16); --ok:#248a3d;
+  --hl:#ffe27a; --hl-tz:#b9e0ff; --hl-ctx:#ffefb8;
+  --glass:rgba(255,255,255,.72); --glass-b:rgba(0,0,0,.08);
+  --grad:radial-gradient(120% 70% at 85% 0%,rgba(45,212,191,.28),rgba(242,242,247,0) 70%);
+  --radius:16px;
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --bg:#000; --panel:#1c1c1e; --panel2:#2c2c2e; --text:#fff; --muted:#8e8e93; --border:#38383a; --sep:rgba(84,84,88,.6);
+  --accent:#2dd4bf; --accent-weak:rgba(45,212,191,.16); --accent-text:#fff;
+  --day:#ffd60a; --eve:#ff9f0a; --night:#7d7aff;
+  --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.18); --ok:#30d158;
+  --hl:#6b5a12; --hl-tz:#1c4a6e; --hl-ctx:#4a4119;
+  --glass:rgba(40,40,42,.66); --glass-b:rgba(255,255,255,.1);
+  --grad:radial-gradient(120% 70% at 85% 0%,rgba(45,212,191,.22),rgba(0,0,0,0) 70%);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark){
+  :root[data-theme="auto"]{
+    --bg:#000; --panel:#1c1c1e; --panel2:#2c2c2e; --text:#fff; --muted:#8e8e93; --border:#38383a; --sep:rgba(84,84,88,.6);
+    --accent:#2dd4bf; --accent-weak:rgba(45,212,191,.16); --accent-text:#fff;
+    --day:#ffd60a; --eve:#ff9f0a; --night:#7d7aff;
+    --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.18); --ok:#30d158;
+    --hl:#6b5a12; --hl-tz:#1c4a6e; --hl-ctx:#4a4119;
+    --glass:rgba(40,40,42,.66); --glass-b:rgba(255,255,255,.1);
+    --grad:radial-gradient(120% 70% at 85% 0%,rgba(45,212,191,.22),rgba(0,0,0,0) 70%);
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Segoe UI","Yu Gothic UI",Meiryo,sans-serif;font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%;min-height:100vh}
+body::before{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:var(--grad);pointer-events:none;z-index:0}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 110px);padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+/* 大きなタイトル */
+.ios-head{display:flex;align-items:center;gap:12px;padding:26px 4px 16px}
+.ios-head h1{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.01em;margin:0;flex:1}
+.avatar{width:40px;height:40px;border-radius:50%;border:0;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--glass-b);display:grid;place-items:center;cursor:pointer;color:var(--text);padding:0}
+.avatar{position:relative}
+.avatar svg{width:22px;height:22px}
+.avatar .dot{position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 2px var(--bg);opacity:.0}
+.avatar.linked .dot{background:var(--ok);opacity:1}
+.acct-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 4px}
+.acct-ic{width:64px;height:64px;border-radius:50%;background:var(--accent-weak);color:var(--accent);display:grid;place-items:center}
+.acct-ic svg{width:34px;height:34px}
+.acct-status{font-size:14px;color:var(--muted);text-align:center}
+.link-actions .btn{flex:1 1 auto}
+#linkSec #calMore{margin-top:8px}
+.cal-top{margin-top:0}
+.cal-top:has(#openLink[hidden]){display:none}
+/* ボタン（iOS 風） */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:var(--accent-weak);color:var(--accent);border-radius:99px;padding:8px 16px;cursor:pointer;font-size:15px;font-weight:500;min-height:36px;white-space:nowrap;transition:opacity .15s,transform .1s}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-text);font-weight:600}
+.btn.ghost{background:transparent;padding-left:8px;padding-right:8px}
+.btn.icon{padding:8px 12px}
+.btn.sm{min-height:30px;padding:5px 12px;font-size:13px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.rec{background:#ff3b30;color:#fff;animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.5)}50%{box-shadow:0 0 0 7px rgba(255,59,48,0)}}
+.copy-btns{display:flex;gap:8px;flex-wrap:wrap}
+.interp .copy-btns{flex:none;flex-direction:column;gap:6px}
+.spacer{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+select,input[type=text],input[type=url],input[type=datetime-local],input[type=search]{background:var(--panel2);border:0;border-radius:10px;padding:8px 12px;min-height:38px;max-width:100%;font-size:16px}
+/* カード（セクション） */
+.panel{background:var(--panel);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 0 var(--sep)}
+details.panel>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--text);min-height:22px}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s;opacity:.7}
+details.panel:not([open])>summary::after{transform:rotate(-45deg)}
+details.panel[open]>summary{margin-bottom:12px}
+.panel h2{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+/* タブのページ */
+.page[hidden]{display:none}
+/* 入力 */
+.input-wrap{position:relative;background:var(--panel2);border-radius:14px}
+.hl-backdrop,#msg{font-size:17px;line-height:1.55;padding:12px 14px;border:0;border-radius:14px;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;letter-spacing:normal;tab-size:4;scrollbar-gutter:stable;font-family:inherit}
+.hl-backdrop{position:absolute;inset:0;color:transparent;overflow:hidden;pointer-events:none;margin:0}
+.hl-backdrop mark{color:transparent;background:var(--hl);border-radius:3px;box-shadow:0 0 0 1px var(--hl)}
+.hl-backdrop mark.tz{background:var(--hl-tz);box-shadow:0 0 0 1px var(--hl-tz)}
+.hl-backdrop mark.ctx{background:var(--hl-ctx);box-shadow:0 0 0 1px var(--hl-ctx)}
+#msg{position:relative;display:block;width:100%;min-height:96px;resize:vertical;background:transparent;color:var(--text);overflow-y:auto;z-index:1;margin:0}
+#msg::placeholder{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.row label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.field-label{font-size:13px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.note.warn{color:var(--warn)}
+.more-box{margin-top:12px;padding:2px 12px 12px;border-radius:14px;background:var(--panel2)}
+.more-box select,.more-box input{background:var(--panel)}
+.more-box .cal-settings{margin-top:10px}
+.dt-wrap{width:100%}
+.dt-fields{display:grid;grid-template-columns:.8fr .8fr 1.35fr 1.9fr;gap:6px;margin-top:4px}
+.dt-f{display:flex!important;flex-direction:column;align-items:stretch!important;gap:2px!important;width:auto!important}
+.dt-f select,.dt-f input{width:100%;min-width:0;padding:8px 2px;appearance:none;-webkit-appearance:none;text-align:center;font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}
+.dt-f small{font-size:11px;color:var(--muted);text-align:center}
+.dt-slider{margin-top:10px;position:relative}
+.dt-lab{display:block;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:2px}
+#dtRange{width:100%;accent-color:var(--accent);height:28px;margin:0}
+.dt-ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 4px}
+.dt-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dt-quick .chip{flex:1 1 auto;text-align:center}
+.chip.strong{background:var(--accent-weak);color:var(--accent);font-weight:600}
+/* 結果 */
+.res-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.live{font-size:11px;font-weight:700;color:var(--ok);letter-spacing:.04em}
+.result{border-top:.5px solid var(--sep);padding-top:14px;margin-top:14px}
+.result:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.interp{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.interp .num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.interp .body{flex:1;min-width:0}
+.interp q{quotes:"「" "」";background:var(--hl);border-radius:4px;padding:0 3px;color:var(--text)}
+.interp .main{font-size:15px}
+.interp .main strong{font-weight:700}
+.interp .sub{font-size:13px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.interp .sub select{min-height:30px;padding:3px 8px;font-size:13px}
+.interp .notes{font-size:13px;color:var(--warn);margin-top:3px}
+/* 場所ごとの時刻（iOS のリスト風） */
+.cards{display:flex;flex-direction:column}
+.card{position:relative;padding:9px 0 9px 16px;border-bottom:.5px solid var(--sep);min-width:0}
+.card:last-child{border-bottom:0}
+.card::before{content:"";position:absolute;left:2px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--day)}
+.card.eve::before{background:var(--eve)}
+.card.late::before,.card.early::before{background:var(--night)}
+.card .c1{display:flex;align-items:baseline;gap:6px;min-width:0}
+.card .city{font-weight:600;font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere}
+.card .time{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.card .time .sec{font-size:14px;color:var(--muted);font-weight:600}
+.card .time .to{font-size:15px;font-weight:600;color:var(--muted)}
+.card .c2{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.card .c2 .meta{margin-left:auto}
+.badge{font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.home{background:var(--accent);color:#fff}
+.badge.src{background:var(--panel2);color:var(--muted)}
+.diff{font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--accent-weak);color:var(--accent)}
+.empty{color:var(--muted);font-size:15px;padding:2px 0 4px}
+/* 場所の設定 */
+.place-block{margin-top:14px}
+.place-block:first-child{margin-top:0}
+.place-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel2);border-radius:12px;margin-bottom:6px}
+.place-row.dragging{opacity:.4}
+.place-row.drop{box-shadow:inset 0 0 0 2px var(--accent)}
+.place-row .handle{cursor:grab;color:var(--muted);user-select:none;padding:0 2px}
+.place-row .pname{font-weight:600}
+.place-row .ptz{font-size:12px;color:var(--muted)}
+.place-row .pinfo{flex:1;min-width:0;overflow:hidden}
+.place-row .pact{display:flex;gap:2px}
+.place-row .pact .btn{min-height:30px;padding:4px 9px;font-size:13px;background:transparent}
+.search{position:relative;flex:1 1 220px}
+.search input{width:100%}
+.search ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--panel);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.25),inset 0 0 0 .5px var(--sep);max-height:300px;overflow:auto}
+.search li{padding:9px 10px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column}
+.search li small{color:var(--muted);font-size:12px}
+.search li.active,.search li:hover{background:var(--accent-weak)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.chip{font-size:13px;border:0;border-radius:99px;padding:5px 12px;background:var(--panel2);cursor:pointer;color:var(--text)}
+.banner{background:var(--accent-weak);border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
+.banner button{margin-left:auto}
+/* 予定 */
+.cal-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cal-settings{font-size:14px}
+.cal-settings summary{cursor:pointer;color:var(--accent);padding:6px 0}
+.cal-settings .row input{flex:1 1 260px}
+.day-group h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px;font-weight:600}
+.event{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:14px;padding:10px 12px 10px 14px;margin-bottom:6px;cursor:pointer;color:var(--text);position:relative;overflow:hidden}
+.event::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--evc,var(--accent))}
+.event:active{opacity:.75}
+.ev-main{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ev-time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.ev-title{font-weight:500;overflow-wrap:anywhere}
+.ev-cal{font-size:12px;color:var(--muted)}
+.ev-tag{font-size:11px;background:var(--accent-weak);color:var(--accent);border-radius:6px;padding:0 6px}
+.ev-conv{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ev-conv span{font-size:12px;background:var(--panel);border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.ev-conv span.warn{color:var(--warn);background:var(--warn-bg)}
+.src-chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;border-radius:99px;padding:3px 4px 3px 10px;background:var(--panel2);box-shadow:inset 3px 0 0 var(--evc,var(--accent))}
+.src-chip small{color:var(--muted)}
+.src-chip .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 6px;font-size:13px}
+.search-head{margin:8px 0 0;justify-content:space-between}
+.suggest{background:var(--accent-weak);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:14px}
+.suggest .chips{margin-top:6px}
+.sec-h{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 0;font-weight:600}
+#calSec.dropping{box-shadow:0 0 0 2px var(--accent)}
+#appleSec .note ol{margin:6px 0;padding-left:1.3em}
+#appleSec .note li{margin:2px 0}
+#icsUrlForm input{flex:1 1 260px}
+/* 下のタブバー（ガラス風） */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;max-width:640px;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom) + 12px);pointer-events:none}
+.tabbar>*{pointer-events:auto}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--glass-b),0 8px 30px rgba(0,0,0,.25)}
+.tabs{display:flex;gap:2px;padding:4px;border-radius:18px;width:100%;max-width:420px;justify-content:space-between}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:var(--muted);border-radius:14px;padding:6px 4px 5px;font-size:10px;font-weight:600;cursor:pointer}
+.tab svg{width:24px;height:24px}
+.tab.active{color:var(--accent)}
+.fab{margin-left:auto;width:56px;height:56px;border-radius:50%;border:0;display:grid;place-items:center;color:var(--text);cursor:pointer;padding:0}
+.fab svg{width:24px;height:24px}
+/* シート（設定・ヘルプ） */
+dialog{border:0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--text);width:100%;max-width:640px;max-height:94vh;margin:auto auto 0;padding:0;box-shadow:0 -10px 50px rgba(0,0,0,.35)}
+dialog[open]{animation:sheet .28s ease-out}
+@keyframes sheet{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .dlg-head{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;position:sticky;top:0;background:var(--bg);z-index:2}
+dialog .dlg-head h2{margin:0;font-size:20px;font-weight:700;flex:1;text-align:center;text-transform:none;letter-spacing:0;color:var(--text)}
+.xbtn{width:36px;height:36px;border-radius:50%;border:0;background:var(--panel2);color:var(--text);font-size:18px;cursor:pointer;display:grid;place-items:center;flex:none}
+.dlg-head .xbtn+h2{margin-right:36px}
+dialog .dlg-body{padding:8px 16px calc(env(safe-area-inset-bottom) + 24px);font-size:15px}
+dialog .dlg-body>.panel{margin-bottom:12px}
+dialog h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:18px 4px 6px;font-weight:600}
+dialog ol,dialog ul{padding-left:1.3em;margin:6px 0}
+dialog li{margin:4px 0}
+.ios-list{background:var(--panel);border-radius:14px;overflow:hidden}
+.ios-row{display:flex;align-items:center;gap:10px;padding:11px 16px;min-height:46px;border-bottom:.5px solid var(--sep);width:100%;background:none;border-left:0;border-right:0;border-top:0;color:var(--text);text-align:left;font-size:16px;cursor:pointer}
+.ios-row:last-child{border-bottom:0}
+.ios-row .val{margin-left:auto;color:var(--muted)}
+.ios-row .chev{color:var(--muted);opacity:.6}
+.ios-row .btn{margin-left:auto}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:16px}
+code{background:var(--panel2);border-radius:5px;padding:1px 5px;font-size:.85em;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%) translateY(20px);background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 .5px var(--glass-b),0 8px 30px rgba(0,0,0,.25);color:var(--text);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#libError{display:none;background:var(--warn-bg);color:var(--warn);padding:10px 14px;border-radius:14px;margin-bottom:12px}
+@media (max-width:420px){
+  .row label{width:100%}
+  .row label select,.row label input{flex:1}
+  .tab{min-width:64px;padding:6px 12px 5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="ios-head">
+    <h1 id="pageTitle"></h1>
+    <button class="avatar" id="profileBtn" data-i18n-title="account" aria-label="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span class="dot" aria-hidden="true"></span></button>
+  </header>
+  <div id="libError"></div>
+
+  <!-- 変換タブ -->
+  <div class="page" id="pageConvert">
+    <details class="panel" id="inputSec">
+      <summary><span data-i18n="inputTitle"></span></summary>
+      <div class="input-wrap">
+        <div class="hl-backdrop" id="hl" aria-hidden="true"></div>
+        <textarea id="msg" rows="3" spellcheck="false" data-i18n-ph="inputPh" aria-label="message"></textarea>
+      </div>
+      <div class="row">
+        <button class="btn" id="micBtn">🎤 <span data-i18n="mic"></span></button>
+        <button class="btn ghost" id="clearBtn" data-i18n="clear"></button>
+      </div>
+      <div class="note" id="micNote" hidden></div>
+      <div id="moreBox" class="more-box">
+        <div class="row">
+          <label><span class="field-label" data-i18n="source"></span><select id="sourceSel"></select></label>
+          <div class="dt-wrap"><span class="field-label" data-i18n="manual"></span>
+            <div class="dt-fields" id="manualDT">
+              <label class="dt-f"><select id="dtM" aria-label="month"></select><small data-i18n="dtMonth"></small></label>
+              <label class="dt-f"><select id="dtD" aria-label="day"></select><small data-i18n="dtDay"></small></label>
+              <label class="dt-f"><select id="dtY" aria-label="year"></select><small data-i18n="dtYear"></small></label>
+              <label class="dt-f dt-time"><input type="time" id="dtT" step="60" aria-label="time"><small data-i18n="dtTime"></small></label>
+            </div>
+            <div class="dt-slider"><span class="dt-lab" id="dtRangeLab"></span><input type="range" id="dtRange" min="0" max="1425" step="15" aria-label="time slider"><div class="dt-ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+            <div class="dt-quick">
+              <button class="chip" data-dd="-1" data-i18n="qPrev"></button>
+              <button class="chip" data-dd="1" data-i18n="qNext"></button>
+              <button class="chip" data-dh="-1" data-i18n="qMinusH"></button>
+              <button class="chip" data-dh="1" data-i18n="qPlusH"></button>
+              <button class="chip strong" id="nowBtn" data-i18n="nowBtn"></button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label><span class="field-label" data-i18n="speechLangL"></span><select id="speechLang" aria-label="speech language">
+            <option value="ja-JP">日本語</option>
+            <option value="en-US">English</option>
+          </select></label>
+          <button class="btn sm" id="exampleBtn" data-i18n="examples"></button>
+        </div>
+        <div class="chips" id="exampleChips" hidden></div>
+      </div>
+    </details>
+
+    <details class="panel" id="resultSec" hidden>
+      <summary><span id="resTitle"></span></summary>
+      <div class="res-head">
+        <div class="copy-btns">
+          <button class="btn primary sm" data-copyall="ja">📋 日本語でコピー</button>
+          <button class="btn sm" data-copyall="en">📋 EN</button>
+        </div>
+      </div>
+      <div id="results"></div>
+    </details>
+  </div>
+
+  <!-- 予定タブ -->
+  <div class="page" id="pageCal" hidden>
+    <details class="panel" id="calSec">
+      <summary><span data-i18n="calCaption"></span></summary>
+      <div class="row cal-top"><button class="btn sm" id="openLink" hidden><span data-i18n="linkCal"></span></button></div>
+      <form class="row" id="calSearchForm" role="search" hidden>
+        <div class="search"><input type="search" id="calQuery" autocomplete="off" data-i18n-ph="calSearchPh" aria-label="search events"></div>
+        <button class="btn" type="submit" data-i18n="calSearch"></button>
+      </form>
+      <div class="note" id="calStatus"></div>
+      <div id="calList"></div>
+    </details>
+  </div>
+
+  <!-- 今タブ -->
+  <div class="page" id="pageNow" hidden>
+    <details class="panel" id="nowSec">
+      <summary><span data-i18n="nowCaption"></span> <span class="live">● LIVE</span></summary>
+      <div id="nowCards"></div>
+    </details>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="tabs">
+  <div class="tabs glass" role="tablist">
+    <button class="tab" data-tab="convert" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span data-i18n="tabConvert"></span></button>
+    <button class="tab" data-tab="now" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-i18n="tabNow"></span></button>
+    <button class="tab" data-tab="cal" id="searchFab" data-i18n-title="calSearch" aria-label="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><span data-i18n="calSearch"></span></button>
+  </div>
+</nav>
+
+<dialog id="settingsDlg">
+  <div class="dlg-head"><button class="xbtn" id="settingsClose" aria-label="close">✕</button><h2 data-i18n="account"></h2></div>
+  <div class="dlg-body">
+    <div class="acct-hero"><div class="acct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg></div><div id="acctStatus" class="acct-status"></div></div>
+    <h3 data-i18n="linkTitle"></h3>
+    <div class="panel" id="linkSec">
+      <div class="cal-actions link-actions">
+        <button class="btn primary" id="gConnect" data-i18n="gConnect"></button>
+        <button class="btn" id="gRefresh" data-i18n="gRefresh" hidden></button>
+        <button class="btn ghost" id="gDisconnect" data-i18n="gDisconnect" hidden></button>
+        <label class="btn" for="icsFile" data-i18n-title="dropHint">📄 <span data-i18n="icsLoad"></span></label>
+        <input type="file" id="icsFile" accept=".ics,.ical,.icalendar,text/calendar" multiple hidden>
+      </div>
+      <div class="chips" id="calSources" hidden></div>
+      <div id="calMore">
+        <details class="cal-settings" id="appleSec">
+          <summary data-i18n="appleTitle"></summary>
+          <div class="note" data-i18n-html="appleHowto"></div>
+          <form class="row" id="icsUrlForm">
+            <input type="url" id="icsUrl" autocomplete="off" spellcheck="false" data-i18n-ph="urlPh" aria-label="calendar URL">
+            <button class="btn" type="submit" data-i18n="urlAdd"></button>
+          </form>
+        </details>
+        <details class="cal-settings" id="calSettings">
+          <summary data-i18n="calSettings"></summary>
+          <div class="row">
+            <input type="text" id="clientId" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" aria-label="Client ID">
+            <button class="btn" id="saveClientId" data-i18n="save"></button>
+            <button class="btn ghost" id="howtoBtn" data-i18n="calHowto"></button>
+          </div>
+          <div class="note" data-i18n="clientIdNote"></div>
+        </details>
+      </div>
+    </div>
+    <h3 data-i18n="places"></h3>
+    <div class="panel" id="placesSec">
+      <span id="placesSum" hidden></span>
+      <div id="firstRun"></div>
+      <div class="place-block">
+        <div class="field-label" data-i18n="homeLabel"></div>
+        <div id="homeRow"></div>
+        <div class="search"><input type="search" id="homeSearch" autocomplete="off" data-i18n-ph="homeSearchPh"><ul hidden></ul></div>
+      </div>
+      <div class="place-block">
+        <div class="field-label" data-i18n="extraLabel"></div>
+        <div id="placeList"></div>
+        <div class="search"><input type="search" id="addSearch" autocomplete="off" data-i18n-ph="addPh"><ul hidden></ul></div>
+        <div class="chips" id="quickAdd"></div>
+      </div>
+    </div>
+    <h3 data-i18n="display"></h3>
+    <div class="ios-list">
+      <div class="ios-row"><span data-i18n="rowFmt"></span><button class="btn sm" id="fmtBtn"></button></div>
+      <div class="ios-row"><span data-i18n="rowLang"></span><button class="btn sm" id="langBtn"></button></div>
+      <div class="ios-row"><span data-i18n="rowTheme"></span><button class="btn sm" id="themeBtn"></button></div>
+    </div>
+    <h3 data-i18n="other"></h3>
+    <div class="ios-list">
+      <button class="ios-row" id="helpBtn"><span data-i18n="help"></span><span class="chev val">›</span></button>
+    </div>
+    <div class="foot" data-i18n="privacy"></div>
+  </div>
+</dialog>
+
+<dialog id="helpDlg">
+  <div class="dlg-head"><button class="xbtn" id="helpClose" aria-label="close">✕</button><h2 data-i18n="help"></h2></div>
+  <div class="dlg-body">
+    <h3>使い方</h3>
+    <ul>
+      <li>メッセージを貼り付けると、日時とタイムゾーンを自動で読み取り、ホームと追加の場所の時刻に変換します。ボタンは不要です。</li>
+      <li>文中に場所やタイムゾーンがないときは「元の場所」（初期値はホーム）の時刻として扱います。「明日」「来週」などもその場所の今日を基準にします。</li>
+      <li>CST・IST・BST・MST・AST などのあいまいな略称は、登録した場所から推測し、解釈の横のメニューで切り替えられます（選択は記憶されます）。</li>
+      <li>PST / EST などの略称は「その地域の現地時間」として扱い、夏時間（DST）も自動で反映します。</li>
+      <li>深夜・早朝（22時〜7時）のカードは紺色で表示し、「深夜」「早朝」バッジが付きます。</li>
+    </ul>
+    <h3>Googleカレンダー連携の準備（Client ID の作成）</h3>
+    <ol>
+      <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> でプロジェクトを作成（または選択）します。</li>
+      <li>「APIとサービス」→「ライブラリ」で <b>Google Calendar API</b> を検索して「有効にする」。</li>
+      <li>「APIとサービス」→「OAuth 同意画面」（Google Auth Platform）でアプリ名・サポートメールを入力し、ユーザーの種類は <b>外部</b> を選択。</li>
+      <li>「データアクセス（スコープ）」に <code>https://www.googleapis.com/auth/calendar.readonly</code> を追加。</li>
+      <li>「対象（テストユーザー）」で、使う Google アカウントのメールアドレスを <b>テストユーザー</b> に追加（公開ステータスが「テスト」の間は、ここに追加した人だけがログインできます）。</li>
+      <li>「認証情報」→「認証情報を作成」→「OAuth クライアント ID」→ 種類 <b>ウェブ アプリケーション</b>。</li>
+      <li>「<b>承認済みの JavaScript 生成元</b>」に公開URLのオリジンを追加します（例：<code>https://your-app.vercel.app</code>、<code>https://username.github.io</code>、手元で試すなら <code>http://localhost:8000</code>）。パスや末尾の <code>/</code> は付けません。リダイレクトURIは不要です。</li>
+      <li>作成された「クライアント ID」（<code>…apps.googleusercontent.com</code>）を、このアプリの「Google 連携の設定」に貼り付けて保存します。</li>
+    </ol>
+    <p class="small muted">アクセストークンはメモリ上にのみ保持し、ページを閉じると消えます。Client ID は秘密情報ではありませんが、コードには埋め込まずこの端末の localStorage に保存します。</p>
+    <h3>.ics ファイルの読み込み（連携なしで使う）</h3>
+    <ol>
+      <li>Googleカレンダー（PC）→ 設定 → 「インポート/エクスポート」→「エクスポート」で zip をダウンロードし、展開して .ics を取り出します（各カレンダーの「設定と共有」→「iCal 形式の非公開URL」から取得したファイルでも可）。</li>
+      <li>「.ics ファイルを読み込む」で選ぶと、今日から7日間の予定を表示します（繰り返し予定の基本パターンにも対応）。ファイルは端末内で処理され、送信されません。</li>
+    </ol>
+    <h3>Apple カレンダー・複数のカレンダー</h3>
+    <ul>
+      <li>Mac のカレンダー App は「ファイル → 書き出す」で .ics を保存して読み込めます。iPhone / iCloud は「公開カレンダー」のリンク（webcal://…）を貼り付けて追加します。</li>
+      <li>.ics はいくつでも同時に読み込めます（Google 連携とも併用可）。同じ予定は1つにまとめ、日時順に表示します。読み込んだ .ics はこの端末に保存され、✕ で外せます。</li>
+    </ul>
+    <h3>予定の検索</h3>
+    <ul>
+      <li>「田中さんと会う予定」→「田中」で検索。「田中さんと佐藤さん」のように複数の名前もまとめて探せます。</li>
+      <li>田中 / たなか / タナカ / Tanaka、MTG / ミーティング / 会議 / meeting のように、ひらがな・カタカナ・漢字・英語の違いがあっても同じものとして見つけます。</li>
+      <li>見つからないときは、誤字の可能性がある近い言葉を「これですか？」と提案します。</li>
+      <li>「まとめて変換」で一覧の予定を日時順に変換エリアへ入れ、まとめてコピーできます。</li>
+    </ul>
+    <h3>iPhone：今の画面の時間をワンタップで変換</h3>
+    <ol>
+      <li>「ショートカット」アプリで新規ショートカットを作り、順に「スクリーンショットを撮る」→「画像からテキストを抽出」→「URL エンコード」→「URL を開く」を追加します。</li>
+      <li>「URL を開く」の URL に <code>https://jisa-converter.vercel.app/#ocr=</code> と入力し、その後ろに「URL エンコードしたテキスト」をつなげます。名前は「時差変換」などにします。</li>
+      <li><b>背面タップ（おすすめ）：</b>設定 → アクセシビリティ → タッチ → 背面タップ →「ダブルタップ」でこのショートカットを選ぶと、iPhone の背中を2回叩くだけで今の画面が変換されます。</li>
+      <li><b>コントロールセンター：</b>右上から下にスワイプ →「＋」→「コントロールを追加」→「ショートカット」で選びます。その場合はショートカットの先頭に「待機 1秒」を入れると、コントロールセンターが写り込みません。</li>
+      <li>文字の読み取りは iPhone の中だけで行われ、読み取った文章はサーバーに送られません。</li>
+    </ol>
+    <p class="small muted">コピーした文章を変換したい場合は、最初の2つを「クリップボードを取得」に、URL の最後を <code>#q=</code> に変えてください。</p>
+    <h3>公開（デプロイ）</h3>
+    <p>マイクと Google ログインには HTTPS が必要です。このアプリは <code>index.html</code> 1ファイルなので、そのまま静的ホスティングできます。</p>
+    <ul>
+      <li><b>Vercel</b>：フォルダで <code>npx vercel</code>（初回はログイン）→ 本番は <code>npx vercel --prod</code>。または GitHub リポジトリを Vercel の「Add New → Project」でインポート（Framework: Other、ビルド設定なし）。</li>
+      <li><b>GitHub Pages</b>：リポジトリに <code>index.html</code> を push → Settings → Pages → Source「Deploy from a branch」→ <code>main</code> / <code>(root)</code> → 数分後に <code>https://ユーザー名.github.io/リポジトリ名/</code> で公開。</li>
+      <li>公開後、そのオリジンを Google の「承認済みの JavaScript 生成元」に追加してください。</li>
+    </ul>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  // ライブラリ（CDN）の読み込み失敗を検知
+  setTimeout(function(){ if(!window.__appReady){ var e=document.getElementById('libError'); e.style.display='block'; e.textContent='ライブラリの読み込みに失敗しました。ネット接続を確認して再読み込みしてください。 / Failed to load libraries.'; } }, 8000);
+</script>
+<script type="module">
+import { DateTime } from 'https://cdn.jsdelivr.net/npm/luxon@3.7.2/+esm';
+import * as chrono from 'https://cdn.jsdelivr.net/npm/chrono-node@2.10.3/+esm';
+
+/* =========================================================
+ * ユーティリティ
+ * ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Math.random().toString(36).slice(2, 10);
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const isValidZone = z => { try { return DateTime.now().setZone(z).isValid; } catch { return false; } };
+const overlaps = (a, b) => a.start < b.end && b.start < a.end;
+const overlapsAny = (a, list) => list.some(b => overlaps(a, b));
+function removeOverlaps(list, score = x => x.end - x.start) {
+  const sorted = [...list].sort((a, b) => score(b) - score(a) || (b.pri || 0) - (a.pri || 0) || a.start - b.start);
+  const out = [];
+  for (const it of sorted) if (!overlapsAny(it, out)) out.push(it);
+  return out.sort((a, b) => a.start - b.start);
+}
+
+/* =========================================================
+ * 都市データ  key|English|日本語|IANA|別名(カンマ区切り)
+ * ========================================================= */
+const CITY_DATA = `
+tokyo|Tokyo|東京|Asia/Tokyo|Japan,日本,JP,JST,とうきょう
+osaka|Osaka|大阪|Asia/Tokyo|おおさか
+kyoto|Kyoto|京都|Asia/Tokyo
+yokohama|Yokohama|横浜|Asia/Tokyo
+nagoya|Nagoya|名古屋|Asia/Tokyo
+fukuoka|Fukuoka|福岡|Asia/Tokyo
+sapporo|Sapporo|札幌|Asia/Tokyo
+naha|Naha|那覇|Asia/Tokyo|沖縄,Okinawa
+seoul|Seoul|ソウル|Asia/Seoul|Korea,South Korea,韓国,KR
+busan|Busan|釜山|Asia/Seoul|プサン
+beijing|Beijing|北京|Asia/Shanghai|China,中国,Peking,ペキン
+shanghai|Shanghai|上海|Asia/Shanghai|シャンハイ
+shenzhen|Shenzhen|深圳|Asia/Shanghai|シンセン
+guangzhou|Guangzhou|広州|Asia/Shanghai
+hong_kong|Hong Kong|香港|Asia/Hong_Kong|HK,ホンコン
+taipei|Taipei|台北|Asia/Taipei|Taiwan,台湾,タイペイ
+macau|Macau|マカオ|Asia/Macau|澳門
+singapore|Singapore|シンガポール|Asia/Singapore|SG
+bangkok|Bangkok|バンコク|Asia/Bangkok|Thailand,タイ
+ho_chi_minh|Ho Chi Minh City|ホーチミン|Asia/Ho_Chi_Minh|Vietnam,ベトナム,Saigon,サイゴン
+hanoi|Hanoi|ハノイ|Asia/Ho_Chi_Minh
+kuala_lumpur|Kuala Lumpur|クアラルンプール|Asia/Kuala_Lumpur|Malaysia,マレーシア,KL
+jakarta|Jakarta|ジャカルタ|Asia/Jakarta|Indonesia,インドネシア
+bali|Bali|バリ島|Asia/Makassar|Denpasar,バリ,デンパサール
+manila|Manila|マニラ|Asia/Manila|Philippines,フィリピン
+yangon|Yangon|ヤンゴン|Asia/Yangon|Myanmar,ミャンマー
+phnom_penh|Phnom Penh|プノンペン|Asia/Phnom_Penh|Cambodia,カンボジア
+delhi|New Delhi|ニューデリー|Asia/Kolkata|India,インド,Delhi,デリー
+mumbai|Mumbai|ムンバイ|Asia/Kolkata|Bombay
+bangalore|Bengaluru|ベンガルール|Asia/Kolkata|Bangalore,バンガロール
+kolkata|Kolkata|コルカタ|Asia/Kolkata|Calcutta
+karachi|Karachi|カラチ|Asia/Karachi|Pakistan,パキスタン
+dhaka|Dhaka|ダッカ|Asia/Dhaka|Bangladesh,バングラデシュ
+kathmandu|Kathmandu|カトマンズ|Asia/Kathmandu|Nepal,ネパール
+colombo|Colombo|コロンボ|Asia/Colombo|Sri Lanka,スリランカ
+dubai|Dubai|ドバイ|Asia/Dubai|UAE,アラブ首長国連邦,Abu Dhabi,アブダビ
+doha|Doha|ドーハ|Asia/Qatar|Qatar,カタール
+riyadh|Riyadh|リヤド|Asia/Riyadh|Saudi Arabia,サウジアラビア
+tehran|Tehran|テヘラン|Asia/Tehran|Iran,イラン
+jerusalem|Jerusalem|エルサレム|Asia/Jerusalem|Israel,イスラエル
+tel_aviv|Tel Aviv|テルアビブ|Asia/Jerusalem
+istanbul|Istanbul|イスタンブール|Europe/Istanbul|Turkey,トルコ
+cairo|Cairo|カイロ|Africa/Cairo|Egypt,エジプト
+london|London|ロンドン|Europe/London|UK,England,Britain,イギリス,英国
+dublin|Dublin|ダブリン|Europe/Dublin|Ireland,アイルランド
+lisbon|Lisbon|リスボン|Europe/Lisbon|Portugal,ポルトガル
+paris|Paris|パリ|Europe/Paris|France,フランス
+berlin|Berlin|ベルリン|Europe/Berlin|Germany,ドイツ
+munich|Munich|ミュンヘン|Europe/Berlin
+frankfurt|Frankfurt|フランクフルト|Europe/Berlin
+amsterdam|Amsterdam|アムステルダム|Europe/Amsterdam|Netherlands,オランダ
+brussels|Brussels|ブリュッセル|Europe/Brussels|Belgium,ベルギー
+zurich|Zurich|チューリッヒ|Europe/Zurich|Switzerland,スイス
+geneva|Geneva|ジュネーブ|Europe/Zurich
+vienna|Vienna|ウィーン|Europe/Vienna|Austria,オーストリア
+rome|Rome|ローマ|Europe/Rome|Italy,イタリア
+milan|Milan|ミラノ|Europe/Rome
+madrid|Madrid|マドリード|Europe/Madrid|Spain,スペイン,マドリッド
+barcelona|Barcelona|バルセロナ|Europe/Madrid
+stockholm|Stockholm|ストックホルム|Europe/Stockholm|Sweden,スウェーデン
+oslo|Oslo|オスロ|Europe/Oslo|Norway,ノルウェー
+copenhagen|Copenhagen|コペンハーゲン|Europe/Copenhagen|Denmark,デンマーク
+helsinki|Helsinki|ヘルシンキ|Europe/Helsinki|Finland,フィンランド
+warsaw|Warsaw|ワルシャワ|Europe/Warsaw|Poland,ポーランド
+prague|Prague|プラハ|Europe/Prague|Czech,チェコ
+budapest|Budapest|ブダペスト|Europe/Budapest|Hungary,ハンガリー
+athens|Athens|アテネ|Europe/Athens|Greece,ギリシャ
+kyiv|Kyiv|キーウ|Europe/Kyiv|Ukraine,ウクライナ,Kiev,キエフ
+moscow|Moscow|モスクワ|Europe/Moscow|Russia,ロシア
+reykjavik|Reykjavik|レイキャビク|Atlantic/Reykjavik|Iceland,アイスランド
+johannesburg|Johannesburg|ヨハネスブルグ|Africa/Johannesburg|South Africa,南アフリカ
+cape_town|Cape Town|ケープタウン|Africa/Johannesburg
+lagos|Lagos|ラゴス|Africa/Lagos|Nigeria,ナイジェリア
+nairobi|Nairobi|ナイロビ|Africa/Nairobi|Kenya,ケニア
+casablanca|Casablanca|カサブランカ|Africa/Casablanca|Morocco,モロッコ
+sydney|Sydney|シドニー|Australia/Sydney|Australia,オーストラリア,豪州
+melbourne|Melbourne|メルボルン|Australia/Melbourne
+brisbane|Brisbane|ブリスベン|Australia/Brisbane
+perth|Perth|パース|Australia/Perth
+adelaide|Adelaide|アデレード|Australia/Adelaide
+auckland|Auckland|オークランド|Pacific/Auckland|New Zealand,ニュージーランド,NZ
+guam|Guam|グアム|Pacific/Guam
+honolulu|Honolulu|ホノルル|Pacific/Honolulu|Hawaii,ハワイ
+los_angeles|Los Angeles|ロサンゼルス|America/Los_Angeles|LA,L.A.,ロス,ロサンジェルス,ロスアンゼルス
+san_francisco|San Francisco|サンフランシスコ|America/Los_Angeles|SF,Bay Area,ベイエリア,シスコ
+berkeley|Berkeley|バークレー|America/Los_Angeles|バークリー
+san_jose|San Jose|サンノゼ|America/Los_Angeles|Silicon Valley,シリコンバレー
+palo_alto|Palo Alto|パロアルト|America/Los_Angeles
+seattle|Seattle|シアトル|America/Los_Angeles
+portland|Portland|ポートランド|America/Los_Angeles
+san_diego|San Diego|サンディエゴ|America/Los_Angeles
+las_vegas|Las Vegas|ラスベガス|America/Los_Angeles|Vegas
+vancouver|Vancouver|バンクーバー|America/Vancouver
+phoenix|Phoenix|フェニックス|America/Phoenix|Arizona,アリゾナ
+denver|Denver|デンバー|America/Denver
+salt_lake_city|Salt Lake City|ソルトレイクシティ|America/Denver
+calgary|Calgary|カルガリー|America/Edmonton
+anchorage|Anchorage|アンカレッジ|America/Anchorage|Alaska,アラスカ
+chicago|Chicago|シカゴ|America/Chicago
+dallas|Dallas|ダラス|America/Chicago
+houston|Houston|ヒューストン|America/Chicago
+austin|Austin|オースティン|America/Chicago
+minneapolis|Minneapolis|ミネアポリス|America/Chicago
+new_orleans|New Orleans|ニューオーリンズ|America/Chicago
+mexico_city|Mexico City|メキシコシティ|America/Mexico_City|Mexico,メキシコ
+new_york|New York|ニューヨーク|America/New_York|NY,NYC,New York City,ニューヨーク市,マンハッタン,Manhattan
+boston|Boston|ボストン|America/New_York
+washington_dc|Washington, D.C.|ワシントンD.C.|America/New_York|Washington DC,DC,ワシントンDC,ワシントン
+philadelphia|Philadelphia|フィラデルフィア|America/New_York
+atlanta|Atlanta|アトランタ|America/New_York
+miami|Miami|マイアミ|America/New_York
+orlando|Orlando|オーランド|America/New_York
+detroit|Detroit|デトロイト|America/Detroit
+toronto|Toronto|トロント|America/Toronto
+montreal|Montreal|モントリオール|America/Toronto
+halifax|Halifax|ハリファックス|America/Halifax
+sao_paulo|São Paulo|サンパウロ|America/Sao_Paulo|Sao Paulo,Brazil,ブラジル
+rio|Rio de Janeiro|リオデジャネイロ|America/Sao_Paulo|Rio,リオ
+buenos_aires|Buenos Aires|ブエノスアイレス|America/Argentina/Buenos_Aires|Argentina,アルゼンチン
+santiago|Santiago|サンティアゴ|America/Santiago|Chile,チリ
+lima|Lima|リマ|America/Lima|Peru,ペルー
+bogota|Bogotá|ボゴタ|America/Bogota|Bogota,Colombia,コロンビア
+utc|UTC|協定世界時 (UTC)|UTC|GMT,Coordinated Universal Time,グリニッジ標準時,世界標準時
+`;
+const CITIES = CITY_DATA.trim().split('\n').map(l => {
+  const [key, en, ja, tz, al = ''] = l.split('|');
+  return { key, en, ja, tz, aliases: al ? al.split(',') : [] };
+}).filter(c => isValidZone(c.tz));
+const CITY_BY_KEY = Object.fromEntries(CITIES.map(c => [c.key, c]));
+const CITY_BY_TZ = {};
+for (const c of CITIES) if (!CITY_BY_TZ[c.tz]) CITY_BY_TZ[c.tz] = c;
+let ALL_ZONES = [];
+try { ALL_ZONES = Intl.supportedValuesOf('timeZone'); } catch { ALL_ZONES = []; }
+
+/* =========================================================
+ * 状態（localStorage）
+ * ========================================================= */
+const LS_KEY = 'tzbridge:v1';
+function loadState() {
+  try { return Object.assign(defaultState(), JSON.parse(localStorage.getItem(LS_KEY) || '{}')); }
+  catch { return defaultState(); }
+}
+function defaultState() {
+  return { home: null, places: [], h12: false, lang: 'ja', theme: 'auto', clientId: '', overrides: {}, speechLang: 'ja-JP', placesOpen: false, firstRunTz: null, tab: 'convert', open: { inputSec: true, resultSec: true, calSec: true, nowSec: true } };
+}
+const S = loadState();
+const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch {} };
+// 実行時の状態（保存しない）
+const R = { mode: 'now', manual: null, sourceSel: 'home', parsed: null, events: [], evList: null, token: null, tokenClient: null, rec: null, recognizing: false };
+
+const placeFromCity = c => ({ id: uid(), city: c.key, tz: c.tz });
+const placeFromTz = tz => CITY_BY_TZ[tz] ? placeFromCity(CITY_BY_TZ[tz]) : { id: uid(), city: null, tz, label: tz.split('/').pop().replace(/_/g, ' ') };
+
+if (!S.home || !isValidZone(S.home.tz)) {
+  let dev = 'UTC';
+  try { dev = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch {}
+  if (!isValidZone(dev)) dev = 'UTC';
+  S.home = placeFromTz(dev);
+  S.places = ['tokyo', 'new_york', 'london'].map(k => CITY_BY_KEY[k]).filter(c => c && c.tz !== dev).map(placeFromCity);
+  S.firstRunTz = dev;
+  save();
+}
+const allPlaces = () => [{ ...S.home, isHome: true }, ...S.places];
+
+/* =========================================================
+ * 翻訳
+ * ========================================================= */
+const I18N = {
+  ja: {
+    title: '時差コンバーター', tagline: 'メッセージを貼るだけで、各地の時刻に一発変換',
+    inputPh: 'メッセージを貼り付け（例：来週火曜 10am ET）', inputTitle: '入力', dtMonth: '月', dtDay: '日', dtYear: '年', dtTime: '時刻', qPrev: '‹ 前の日', qNext: '次の日 ›', qMinusH: '−1時間', qPlusH: '+1時間', tabConvert: '変換', tabCal: '予定', tabNow: '今', settings: '設定', account: 'アカウント', linkTitle: 'カレンダー連携', linkCal: '＋ カレンダーを連携', linkedN: n => `${n}個のカレンダーと連携中`, notLinked: 'まだ連携していません', display: '表示', other: 'その他', rowFmt: '時刻の表示', rowLang: 'Language', rowTheme: 'テーマ', calCaption: 'カレンダー', nowCaption: '各地の時刻',
+    mic: '音声', micStop: '停止', clear: 'クリア', examples: '入力例', source: '元の場所', manual: '日時を指定', nowBtn: '今に戻す',
+    sourceHint: '「元の場所」= 文中に場所やタイムゾーンがないときの基準。「明日」「来週」もこの場所の今日から数えます。',
+    nowTitle: '今', manualTitle: '指定した日時', textTitle: n => `変換結果（${n}件）`,
+    copyAll: 'まとめてコピー', copy: 'コピー', copied: 'コピーしました',
+    interpretedAs: 'として解釈', fromNowCalc: '（今の時刻から計算）', notFound: '日時を読み取れませんでした。',
+    srcPlace: z => `元の場所: ${z}`, detectedTz: (tok, z) => `「${tok}」→ ${z}`, ambiguous: '候補:',
+    noteDST: (abbr, actual) => `「${abbr}」と書かれていますが、この日は ${actual} の期間なので、現地時間（${actual}）として扱いました。`,
+    noteWeekday: (w, a) => `書かれた曜日（${w}）と実際の曜日（${a}）が一致しません。`,
+    noteDateOnly: '時刻の指定がないため、その日の 0:00〜24:00 として表示しています。',
+    noteCtx: d => `日付は前に出てきた「${d}」を使いました。`,
+    places: '場所', homeLabel: 'ホーム', extraLabel: '追加の場所', dragHint: '（ドラッグまたは ↑↓ で並べ替え）',
+    homeSearchPh: 'ホームを変更（都市名）', addPh: '＋ 場所を追加（東京, NY …）',
+    remove: '削除', up: '上へ', down: '下へ', quickAdd: 'すぐ追加:', noExtra: '追加の場所はまだありません。',
+    firstRun: (n, tz) => `端末のタイムゾーン（${tz}）から、ホームを「${n}」にしました。違う場合は下の検索で変更できます。`, ok: 'OK',
+    home: 'ホーム', srcBadge: '元', nextDay: '翌日', prevDay: '前日', daysLater: n => `${n}日後`, daysBefore: n => `${n}日前`,
+    late: '深夜', early: '早朝', lgDay: '日中 7–18時', lgEve: '夕方・夜 18–22時', lgNight: '深夜・早朝 22–7時（注意）',
+    myPlaces: '登録した場所', otherCities: 'その他の都市',
+    cal: '予定', moreOpts: '詳細', speechLangL: '音声の言語', calMore: '設定', gConnect: 'Google 連携', gRefresh: '再読み込み', gDisconnect: '連携解除', icsLoad: '.ics',
+    calSettings: 'Google 連携の設定（Client ID）', save: '保存', calHowto: '作り方', saved: '保存しました',
+    clientIdNote: '空のままでOK（このサイト用の ID を使います）。自分で作った ID を使う場合だけ入力。権限は読み取り専用です。',
+    calHint: '右上のアイコンからカレンダーを連携すると、予定がここに出ます',
+    calEmpty: 'この期間の予定はありません。', allDay: '終日', untitled: '（無題）',
+    needClientId: '先に Client ID を入力して保存してください。', loading: '読み込み中…',
+    gError: 'Googleカレンダーの読み込みに失敗しました: ', gLoaded: n => `Googleカレンダーから ${n} 件の予定を読み込みました。`,
+    icsLoaded: (n, f) => `${f} から、この7日間の予定を ${n} 件表示しています。`, icsError: '.ics ファイルを読み込めませんでした: ',
+    needHttps: 'Googleログインには HTTPS（または localhost）での公開が必要です。', setFromEvent: '予定を変換エリアにセットしました',
+    micUnsupported: 'このブラウザは音声入力（Web Speech API）に対応していません。Chrome / Edge / Safari をお試しください。',
+    micInsecure: '音声入力には HTTPS 接続が必要です（Vercel / GitHub Pages で公開すると使えます）。',
+    micDenied: 'マイクの使用が許可されていません。ブラウザのサイト設定を確認してください。', micListening: '聞き取り中…話し終えると自動で止まります。', micError: '音声入力エラー: ',
+    calSearchPh: '予定を検索（例：田中さん）', calSearch: '検索',
+    searchTitle: (k, n) => `「${k}」の予定：${n}件（今日から1年間）`, searchBack: '← 7日間の表示に戻る', searching: '検索中…',
+    searchNone: k => `「${k}」に一致する予定は見つかりませんでした（今日から1年間）。`, searchNeedSrc: '先に Googleカレンダーと連携するか、.ics ファイル（Apple カレンダーなど）を読み込んでください。',
+    icsAdded: (f, n) => `${f}件のカレンダーを追加しました（この7日間の予定は合計 ${n} 件）。`, notIcs: 'カレンダー（.ics）の形式ではありません',
+    saveFail: 'ファイルが大きいため端末に保存できませんでした。このページを開いている間だけ使えます。',
+    appleTitle: '🍎 Apple カレンダー（iPhone / Mac）・URL から読み込む',
+    appleHowto: '<b>Mac：</b>カレンダー App で左のカレンダーを選び、「ファイル」→「書き出す」→「書き出す…」で .ics を保存し、上の「.ics を読み込む」で選びます（複数のカレンダーもまとめて選べます）。<br><b>iPhone / iCloud：</b><ol><li>iPhone の「カレンダー」→ 下の「カレンダー」→ カレンダー名の ⓘ →「公開カレンダー」をオンにして「リンクを共有」でコピー（または icloud.com のカレンダーで共有 →「公開カレンダー」）。</li><li>コピーした <code>webcal://…</code> のリンクを下に貼り付けて「追加」。</li><li>ブラウザの制限で読み込めないときは、リンクの <code>webcal://</code> を <code>https://</code> に変えて開くと .ics ファイルが保存されるので、それを「.ics を読み込む」で選んでください。</li></ol><span class="muted">※ 公開カレンダーはリンクを知っている人なら誰でも見られます。使い終わったらオフにできます。Outlook など他のカレンダーの .ics も同じように読み込めます。</span>',
+    urlPh: 'webcal:// または https:// のカレンダーURL', urlAdd: '追加', urlAdded: n => `「${n}」を追加しました。`,
+    urlBad: 'URL の形式が正しくありません', urlCors: 'このURLはブラウザから直接読み込めませんでした（カレンダー側が許可していません）',
+    urlError: m => `URL から読み込めませんでした: ${m}。リンクを https:// で開いて .ics ファイルを保存し、「.ics を読み込む」で選んでください。`,
+    dropHint: '.ics ファイルはこの欄にドラッグ＆ドロップしても追加できます。', calsN: n => `${n}個のカレンダー`,
+    allMatch: 'すべてのキーワードに一致', someMatch: '一部のキーワードに一致',
+    didYouMean: k => `「${k}」に一致する予定はありませんでした。これですか？`, nHits: n => `${n}件`,
+    bulkLoad: n => `📥 全部変換（${n}）`, bulkLoaded: n => `${n}件の予定を日時順に変換エリアへセットしました`, bulkTitle: n => `予定（${n}件・日時順）`,
+    reordered: '日時が早い順に並べ替えて表示しています。',
+    help: 'ヘルプ', close: '閉じる', themeAuto: '自動', themeLight: 'ライト', themeDark: 'ダーク',
+    privacy: 'データはこの端末にだけ保存',
+  },
+  en: {
+    title: 'Time Zone Bridge', tagline: 'Paste a message, see the time everywhere',
+    inputPh: 'Paste a message (e.g. Friday 9:30 PST)', inputTitle: 'Input', dtMonth: 'Month', dtDay: 'Day', dtYear: 'Year', dtTime: 'Time', qPrev: '‹ Prev day', qNext: 'Next day ›', qMinusH: '−1h', qPlusH: '+1h', tabConvert: 'Convert', tabCal: 'Events', tabNow: 'Now', settings: 'Settings', account: 'Account', linkTitle: 'Calendars', linkCal: '+ Connect a calendar', linkedN: n => `${n} calendar(s) connected`, notLinked: 'No calendars connected', display: 'Display', other: 'More', rowFmt: 'Time format', rowLang: '言語', rowTheme: 'Theme', calCaption: 'Calendars', nowCaption: 'Local times',
+    mic: 'Voice', micStop: 'Stop', clear: 'Clear', examples: 'Examples', source: 'Source place', manual: 'Pick date/time', nowBtn: 'Back to now',
+    sourceHint: '"Source place" is used when the message has no place or time zone. "Tomorrow" / "next week" count from today in this place.',
+    nowTitle: 'Now', manualTitle: 'Selected time', textTitle: n => `Results (${n})`,
+    copyAll: 'Copy all', copy: 'Copy', copied: 'Copied',
+    interpretedAs: '', fromNowCalc: ' (from now)', notFound: 'No date/time found.',
+    srcPlace: z => `Source: ${z}`, detectedTz: (tok, z) => `"${tok}" → ${z}`, ambiguous: 'Options:',
+    noteDST: (abbr, actual) => `Written as "${abbr}", but ${actual} is in effect on this date, so local time (${actual}) is used.`,
+    noteWeekday: (w, a) => `The weekday written (${w}) doesn't match the date (${a}).`,
+    noteDateOnly: 'No time given — showing the whole day (0:00–24:00).',
+    noteCtx: d => `Date taken from "${d}" earlier in the sentence.`,
+    places: 'Places', homeLabel: 'Home', extraLabel: 'Other places', dragHint: '(drag or ↑↓ to reorder)',
+    homeSearchPh: 'Change home (city)', addPh: '+ Add a place (Tokyo, NY …)',
+    remove: 'Remove', up: 'Up', down: 'Down', quickAdd: 'Quick add:', noExtra: 'No other places yet.',
+    firstRun: (n, tz) => `Home was set to "${n}" from this device's time zone (${tz}). Change it below if needed.`, ok: 'OK',
+    home: 'Home', srcBadge: 'src', nextDay: 'Next day', prevDay: 'Prev day', daysLater: n => `+${n} days`, daysBefore: n => `−${n} days`,
+    late: 'Late night', early: 'Early', lgDay: 'Day 7–18', lgEve: 'Evening 18–22', lgNight: 'Night 22–7 (caution)',
+    myPlaces: 'My places', otherCities: 'Other cities',
+    cal: 'Events', moreOpts: 'Options', speechLangL: 'Voice language', calMore: 'Settings', gConnect: 'Google', gRefresh: 'Reload', gDisconnect: 'Disconnect', icsLoad: '.ics',
+    calSettings: 'Google settings (Client ID)', save: 'Save', calHowto: 'How to', saved: 'Saved',
+    clientIdNote: 'Leave empty to use the built-in ID. Enter one only if you made your own. Read-only access.',
+    calHint: 'Connect a calendar from the icon at the top right',
+    calEmpty: 'No events in this period.', allDay: 'All day', untitled: '(untitled)',
+    needClientId: 'Enter and save a Client ID first.', loading: 'Loading…',
+    gError: 'Failed to load Google Calendar: ', gLoaded: n => `Loaded ${n} events from Google Calendar.`,
+    icsLoaded: (n, f) => `Showing ${n} events in the next 7 days from ${f}.`, icsError: 'Could not read .ics file: ',
+    needHttps: 'Google sign-in requires HTTPS (or localhost).', setFromEvent: 'Event loaded into the converter',
+    micUnsupported: 'This browser does not support voice input (Web Speech API). Try Chrome / Edge / Safari.',
+    micInsecure: 'Voice input requires HTTPS.', micDenied: 'Microphone permission denied.', micListening: 'Listening… stops automatically.', micError: 'Voice input error: ',
+    calSearchPh: 'Search events (e.g. Tanaka)', calSearch: 'Search',
+    searchTitle: (k, n) => `Events matching "${k}": ${n} (next 12 months)`, searchBack: '← Back to 7-day view', searching: 'Searching…',
+    searchNone: k => `No events match "${k}" in the next 12 months.`, searchNeedSrc: 'Connect Google Calendar or load an .ics file (Apple Calendar etc.) first.',
+    icsAdded: (f, n) => `Added ${f} calendar(s) (${n} events in the next 7 days in total).`, notIcs: 'Not a calendar (.ics) file',
+    saveFail: 'The file is too large to store on this device; it is available only while this page is open.',
+    appleTitle: '🍎 Apple Calendar (iPhone / Mac) or a calendar URL',
+    appleHowto: '<b>Mac:</b> in the Calendar app select a calendar, then File → Export → Export… and load the .ics with "Load .ics" above (you can pick several at once).<br><b>iPhone / iCloud:</b><ol><li>Calendar → Calendars → ⓘ next to a calendar → turn on "Public Calendar" → Share Link (or on icloud.com: Share → Public Calendar).</li><li>Paste the <code>webcal://…</code> link below and tap Add.</li><li>If the browser cannot load it, open the link with <code>https://</code> instead of <code>webcal://</code> to download the .ics file, then use "Load .ics".</li></ol><span class="muted">Anyone with the link can see a public calendar; you can turn it off afterwards. .ics files from Outlook and others work the same way.</span>',
+    urlPh: 'webcal:// or https:// calendar URL', urlAdd: 'Add', urlAdded: n => `Added "${n}".`,
+    urlBad: 'Invalid URL', urlCors: 'This URL cannot be loaded directly from the browser (the calendar server does not allow it)',
+    urlError: m => `Could not load the URL: ${m}. Open the link with https:// to download the .ics file and use "Load .ics".`,
+    dropHint: 'You can also drag & drop .ics files onto this panel.', calsN: n => `${n} calendar(s)`,
+    allMatch: 'Matches all keywords', someMatch: 'Matches some keywords',
+    didYouMean: k => `No events match "${k}". Did you mean:`, nHits: n => `${n}`,
+    bulkLoad: n => `📥 Convert all (${n})`, bulkLoaded: n => `Loaded ${n} events into the converter, sorted by time`, bulkTitle: n => `Events (${n}, by time)`,
+    reordered: 'Sorted by date/time.',
+    help: 'Help', close: 'Close', themeAuto: 'Auto', themeLight: 'Light', themeDark: 'Dark',
+    privacy: 'Data stays on this device',
+  },
+};
+const t = (k, ...a) => { const d = I18N[S.lang] || I18N.ja; const v = d[k] ?? I18N.ja[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
+const WD = { ja: ['月', '火', '水', '木', '金', '土', '日'], en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] };
+
+/* =========================================================
+ * 表示フォーマット
+ * ========================================================= */
+const cityName = c => S.lang === 'ja' ? c.ja : c.en;
+const placeName = p => (p.city && CITY_BY_KEY[p.city]) ? cityName(CITY_BY_KEY[p.city]) : (p.label || p.tz);
+function zoneName(tz) {
+  const pl = allPlaces().find(p => p.tz === tz);
+  if (pl) return placeName(pl);
+  if (CITY_BY_TZ[tz]) return cityName(CITY_BY_TZ[tz]);
+  return tz.includes('/') ? tz.split('/').pop().replace(/_/g, ' ') : tz;
+}
+function fmtDateShort(dt) {
+  const w = WD[S.lang][dt.weekday - 1];
+  return S.lang === 'ja' ? `${dt.month}/${dt.day}(${w})` : `${w} ${dt.month}/${dt.day}`;
+}
+function fmtDateLong(dt) {
+  const w = WD[S.lang][dt.weekday - 1];
+  const showY = dt.year !== DateTime.now().year;
+  if (S.lang === 'ja') return `${showY ? dt.year + '年' : ''}${dt.month}月${dt.day}日(${w})`;
+  return dt.setLocale('en-US').toFormat(showY ? 'ccc, LLL d, yyyy' : 'ccc, LLL d');
+}
+function fmtTime(dt, secs = false) {
+  const mm = pad(dt.minute) + (secs ? ':' + pad(dt.second) : '');
+  if (!S.h12) return `${dt.hour}:${mm}`;
+  const h = (dt.hour % 12) || 12;
+  return S.lang === 'ja' ? `${dt.hour < 12 ? '午前' : '午後'}${h}:${mm}` : `${h}:${mm} ${dt.hour < 12 ? 'AM' : 'PM'}`;
+}
+function fmtOffset(dt) {
+  const o = dt.offset, a = Math.abs(o);
+  return `UTC${o < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? ':' + pad(a % 60) : ''}`;
+}
+const CET = ['CET', 'CEST'], EET = ['EET', 'EEST'];
+const ZONE_ABBR = {
+  'UTC': ['UTC'], 'Etc/UTC': ['UTC'], 'Asia/Tokyo': ['JST'], 'Asia/Seoul': ['KST'], 'Asia/Shanghai': ['CST'], 'Asia/Taipei': ['CST'], 'Asia/Hong_Kong': ['HKT'],
+  'Asia/Macau': ['CST'], 'Asia/Singapore': ['SGT'], 'Asia/Bangkok': ['ICT'], 'Asia/Ho_Chi_Minh': ['ICT'], 'Asia/Jakarta': ['WIB'], 'Asia/Makassar': ['WITA'],
+  'Asia/Manila': ['PHT'], 'Asia/Kuala_Lumpur': ['MYT'], 'Asia/Kolkata': ['IST'], 'Asia/Karachi': ['PKT'], 'Asia/Dhaka': ['BST'], 'Asia/Kathmandu': ['NPT'],
+  'Asia/Dubai': ['GST'], 'Asia/Jerusalem': ['IST', 'IDT'], 'Europe/London': ['GMT', 'BST'], 'Europe/Dublin': ['GMT', 'IST'], 'Europe/Lisbon': ['WET', 'WEST'],
+  'Europe/Paris': CET, 'Europe/Berlin': CET, 'Europe/Amsterdam': CET, 'Europe/Brussels': CET, 'Europe/Zurich': CET, 'Europe/Vienna': CET, 'Europe/Rome': CET,
+  'Europe/Madrid': CET, 'Europe/Stockholm': CET, 'Europe/Oslo': CET, 'Europe/Copenhagen': CET, 'Europe/Warsaw': CET, 'Europe/Prague': CET, 'Europe/Budapest': CET,
+  'Europe/Athens': EET, 'Europe/Helsinki': EET, 'Europe/Kyiv': EET, 'Africa/Cairo': EET, 'Europe/Moscow': ['MSK'], 'Europe/Istanbul': ['TRT'],
+  'Australia/Sydney': ['AEST', 'AEDT'], 'Australia/Melbourne': ['AEST', 'AEDT'], 'Australia/Brisbane': ['AEST'], 'Australia/Adelaide': ['ACST', 'ACDT'],
+  'Australia/Perth': ['AWST'], 'Pacific/Auckland': ['NZST', 'NZDT'], 'Pacific/Honolulu': ['HST'], 'Pacific/Guam': ['ChST'],
+  'Africa/Johannesburg': ['SAST'], 'Africa/Lagos': ['WAT'], 'Africa/Nairobi': ['EAT'], 'America/Sao_Paulo': ['BRT'], 'America/Argentina/Buenos_Aires': ['ART'],
+};
+function zoneAbbr(dt) {
+  const e = ZONE_ABBR[dt.zoneName];
+  if (e) return (e.length > 1 && dt.isInDST) ? e[1] : e[0];
+  if (/^UTC[+-]/.test(dt.zoneName)) return dt.zoneName;
+  const n = dt.setLocale('en-US').offsetNameShort;
+  return /^[A-Z]{2,5}$/.test(n || '') ? n : null;
+}
+const zoneLabel = dt => zoneAbbr(dt) || zoneName(dt.zoneName);
+// タイムゾーン → 国コード（国旗表示用）
+const TZ_CC = {
+  'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR', 'Asia/Shanghai': 'CN', 'Asia/Hong_Kong': 'HK', 'Asia/Taipei': 'TW', 'Asia/Macau': 'MO', 'Asia/Singapore': 'SG',
+  'Asia/Bangkok': 'TH', 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Jakarta': 'ID', 'Asia/Makassar': 'ID', 'Asia/Manila': 'PH', 'Asia/Yangon': 'MM',
+  'Asia/Phnom_Penh': 'KH', 'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Karachi': 'PK', 'Asia/Dhaka': 'BD', 'Asia/Kathmandu': 'NP', 'Asia/Colombo': 'LK',
+  'Asia/Dubai': 'AE', 'Asia/Qatar': 'QA', 'Asia/Riyadh': 'SA', 'Asia/Tehran': 'IR', 'Asia/Jerusalem': 'IL', 'Europe/Istanbul': 'TR', 'Africa/Cairo': 'EG',
+  'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Lisbon': 'PT', 'Europe/Paris': 'FR', 'Europe/Berlin': 'DE', 'Europe/Amsterdam': 'NL', 'Europe/Brussels': 'BE',
+  'Europe/Zurich': 'CH', 'Europe/Vienna': 'AT', 'Europe/Rome': 'IT', 'Europe/Madrid': 'ES', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK',
+  'Europe/Helsinki': 'FI', 'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ', 'Europe/Budapest': 'HU', 'Europe/Athens': 'GR', 'Europe/Kyiv': 'UA', 'Europe/Kiev': 'UA',
+  'Europe/Moscow': 'RU', 'Atlantic/Reykjavik': 'IS', 'Africa/Johannesburg': 'ZA', 'Africa/Lagos': 'NG', 'Africa/Nairobi': 'KE', 'Africa/Casablanca': 'MA',
+  'Pacific/Auckland': 'NZ', 'Pacific/Guam': 'GU', 'Pacific/Honolulu': 'US', 'America/Los_Angeles': 'US', 'America/Denver': 'US', 'America/Phoenix': 'US',
+  'America/Chicago': 'US', 'America/New_York': 'US', 'America/Detroit': 'US', 'America/Anchorage': 'US', 'America/Vancouver': 'CA', 'America/Edmonton': 'CA',
+  'America/Winnipeg': 'CA', 'America/Toronto': 'CA', 'America/Halifax': 'CA', 'America/St_Johns': 'CA', 'America/Mexico_City': 'MX', 'America/Sao_Paulo': 'BR',
+  'America/Argentina/Buenos_Aires': 'AR', 'America/Santiago': 'CL', 'America/Lima': 'PE', 'America/Bogota': 'CO',
+};
+function flagOf(tz) {
+  const cc = TZ_CC[tz] || (tz.startsWith('Australia/') ? 'AU' : tz.startsWith('America/Indiana') || tz.startsWith('America/Kentucky') ? 'US' : null);
+  return cc ? String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '🌐';
+}
+function withLang(l, fn) { const o = S.lang; S.lang = l; try { return fn(); } finally { S.lang = o; } }
+function period(h) { if (h >= 22 || h < 5) return 'late'; if (h < 7) return 'early'; if (h >= 18) return 'eve'; return 'day'; }
+const PERIOD_ICON = { day: '☀️', eve: '🌆', late: '🌙', early: '🌅' };
+function dayDiff(dt, refISO) {
+  return Math.round((DateTime.fromISO(dt.toISODate(), { zone: 'UTC' }) - DateTime.fromISO(refISO, { zone: 'UTC' })) / 864e5);
+}
+function diffLabel(n) { if (!n) return ''; if (n === 1) return t('nextDay'); if (n === -1) return t('prevDay'); return n > 0 ? t('daysLater', n) : t('daysBefore', -n); }
+function fmtRange(s, e) {
+  let out = `${fmtDateShort(s)} ${fmtTime(s)}`;
+  if (e) out += '–' + (e.toISODate() === s.toISODate() ? fmtTime(e) : `${fmtDateShort(e)} ${fmtTime(e)}`);
+  return out;
+}
+
+/* =========================================================
+ * 解析：タイムゾーン表現
+ * ========================================================= */
+const ABBR = {
+  JST: ['Asia/Tokyo'], KST: ['Asia/Seoul'], HKT: ['Asia/Hong_Kong'], SGT: ['Asia/Singapore'], ICT: ['Asia/Bangkok'], WIB: ['Asia/Jakarta'], PHT: ['Asia/Manila'], MYT: ['Asia/Kuala_Lumpur'],
+  IST: ['Asia/Kolkata', 'Asia/Jerusalem', 'Europe/Dublin'], IDT: ['Asia/Jerusalem'],
+  CST: ['America/Chicago', 'Asia/Shanghai'], CDT: ['America/Chicago'], CT: ['America/Chicago'],
+  EST: ['America/New_York'], EDT: ['America/New_York'], ET: ['America/New_York'],
+  PST: ['America/Los_Angeles'], PDT: ['America/Los_Angeles'], PT: ['America/Los_Angeles'],
+  MST: ['America/Denver', 'America/Phoenix'], MDT: ['America/Denver'], MT: ['America/Denver'],
+  AKST: ['America/Anchorage'], AKDT: ['America/Anchorage'], HST: ['Pacific/Honolulu'], HAST: ['Pacific/Honolulu'],
+  AST: ['America/Halifax', 'Asia/Riyadh'], ADT: ['America/Halifax'], NST: ['America/St_Johns'], NDT: ['America/St_Johns'],
+  GMT: ['UTC'], UTC: ['UTC'], BST: ['Europe/London', 'Asia/Dhaka'], WET: ['Europe/Lisbon'], WEST: ['Europe/Lisbon'],
+  CET: ['Europe/Paris'], CEST: ['Europe/Paris'], EET: ['Europe/Athens'], EEST: ['Europe/Athens'], MSK: ['Europe/Moscow'],
+  GST: ['Asia/Dubai'], PKT: ['Asia/Karachi'], NPT: ['Asia/Kathmandu'],
+  AEST: ['Australia/Sydney'], AEDT: ['Australia/Sydney'], AET: ['Australia/Sydney'], ACST: ['Australia/Adelaide'], ACDT: ['Australia/Adelaide'], AWST: ['Australia/Perth'],
+  NZST: ['Pacific/Auckland'], NZDT: ['Pacific/Auckland'], BRT: ['America/Sao_Paulo'], ART: ['America/Argentina/Buenos_Aires'],
+  SAST: ['Africa/Johannesburg'], WAT: ['Africa/Lagos'], EAT: ['Africa/Nairobi'], CAT: ['Africa/Maputo'],
+};
+const STD_ABBR = new Set(['PST', 'MST', 'CST', 'EST', 'AKST', 'AST', 'NST', 'AEST', 'ACST', 'NZST', 'WET', 'CET', 'EET', 'HST']);
+const DST_ABBR = new Set(['PDT', 'MDT', 'CDT', 'EDT', 'AKDT', 'ADT', 'NDT', 'AEDT', 'ACDT', 'NZDT', 'WEST', 'CEST', 'EEST', 'IDT']);
+const JA_TZ_WORDS = [
+  ['日本標準時', 'Asia/Tokyo'], ['韓国標準時', 'Asia/Seoul'], ['中国標準時', 'Asia/Shanghai'], ['インド標準時', 'Asia/Kolkata'],
+  ['米国東部時間|米東部時間|アメリカ東部時間|東部標準時|東部夏時間|東部時間|東海岸時間|米国東部|米東部', 'America/New_York'],
+  ['米国中部時間|米中部時間|アメリカ中部時間|中部標準時|中部夏時間|中部時間|米国中部', 'America/Chicago'],
+  ['米国山岳部時間|山岳部標準時|山岳部時間|山岳時間|山地時間', 'America/Denver'],
+  ['米国西部時間|米西部時間|アメリカ西部時間|太平洋標準時|太平洋夏時間|太平洋時間|西海岸時間|米国西部|米西部', 'America/Los_Angeles'],
+  ['グリニッジ標準時|グリニッジ時間|協定世界時|世界標準時', 'UTC'],
+  ['豪州東部時間|オーストラリア東部時間', 'Australia/Sydney'], ['英国夏時間', 'Europe/London'], ['中央ヨーロッパ時間|中欧時間', 'Europe/Paris'],
+];
+const EN_TZ_WORDS = [
+  [String.raw`\b(?:US\s+)?Eastern(?:\s+(?:Standard|Daylight))?\s+Time\b`, 'America/New_York'],
+  [String.raw`\b(?:US\s+)?Central(?:\s+(?:Standard|Daylight))?\s+Time\b`, 'America/Chicago'],
+  [String.raw`\b(?:US\s+)?Mountain(?:\s+(?:Standard|Daylight))?\s+Time\b`, 'America/Denver'],
+  [String.raw`\b(?:US\s+)?Pacific(?:\s+(?:Standard|Daylight))?\s+Time\b`, 'America/Los_Angeles'],
+  [String.raw`\bAlaska(?:\s+(?:Standard|Daylight))?\s+Time\b`, 'America/Anchorage'],
+  [String.raw`\bHawaii(?:an)?(?:[-\s]Aleutian)?(?:\s+Standard)?\s+Time\b`, 'Pacific/Honolulu'],
+  [String.raw`\bJapan(?:ese)?\s+(?:Standard\s+)?Time\b`, 'Asia/Tokyo'], [String.raw`\bKorea(?:n)?\s+(?:Standard\s+)?Time\b`, 'Asia/Seoul'],
+  [String.raw`\bIndia(?:n)?\s+(?:Standard\s+)?Time\b`, 'Asia/Kolkata'], [String.raw`\bChina\s+(?:Standard\s+)?Time\b`, 'Asia/Shanghai'],
+  [String.raw`\bGreenwich\s+Mean\s+Time\b|\bCoordinated\s+Universal\s+Time\b`, 'UTC'], [String.raw`\bBritish\s+Summer\s+Time\b|\bUK\s+time\b`, 'Europe/London'],
+  [String.raw`\bCentral\s+European(?:\s+Summer)?\s+Time\b`, 'Europe/Paris'], [String.raw`\bEastern\s+European(?:\s+Summer)?\s+Time\b`, 'Europe/Athens'],
+  [String.raw`\bAustralian\s+Eastern(?:\s+(?:Standard|Daylight))?\s+Time\b`, 'Australia/Sydney'],
+];
+let TZ_PATTERNS = null;
+function buildTzPatterns() {
+  const pats = [];
+  pats.push({
+    re: /(?<![A-Za-z])(?:UTC|GMT)\s*([+\-])\s*(\d{1,2})(?::?(\d{2}))?(?![\d])/g, kind: 'offset',
+    cands: m => { const h = +m[2], mm = m[3] ? +m[3] : 0; if (h > 14 || mm > 59) return []; return [`UTC${m[1]}${h}${mm ? ':' + pad(mm) : ''}`]; },
+  });
+  pats.push({ re: new RegExp(`(?<![A-Za-z])(${Object.keys(ABBR).sort((a, b) => b.length - a.length).join('|')})(?![A-Za-z])`, 'g'), kind: 'abbr', cands: m => ABBR[m[1]], abbr: m => m[1] });
+  for (const [src, tz] of JA_TZ_WORDS) pats.push({ re: new RegExp(src, 'g'), kind: 'name', cands: () => [tz] });
+  for (const [src, tz] of EN_TZ_WORDS) pats.push({ re: new RegExp(src, 'gi'), kind: 'name', cands: () => [tz] });
+  const map = new Map();
+  for (const c of CITIES) for (const n of [c.en, c.ja, ...c.aliases]) {
+    if (!n || n.length < 2 || /^[A-Z]{2,4}$/.test(n) && ABBR[n]) continue;
+    const k = n.toLowerCase(); if (!map.has(k)) map.set(k, { n, tz: c.tz });
+  }
+  const alt = [...map.values()].sort((a, b) => b.n.length - a.n.length).map(x => escRe(x.n)).join('|');
+  const look = n => map.get(n.toLowerCase())?.tz;
+  pats.push({ re: new RegExp(`(?<![A-Za-z])(${alt})\\s*(?:の\\s*)?(?:現地時間|時間|時刻|標準時|タイム)`, 'gi'), kind: 'name', cands: m => [look(m[1])] });
+  pats.push({ re: new RegExp(`(?<![A-Za-z])(${alt})\\s+(?:local\\s+)?time\\b`, 'gi'), kind: 'name', cands: m => [look(m[1])] });
+  TZ_PATTERNS = pats;
+}
+function chooseZone(tok) {
+  const c = tok.cands;
+  if (tok.abbr && S.overrides[tok.abbr] && c.includes(S.overrides[tok.abbr])) return S.overrides[tok.abbr];
+  if (c.length === 1) return c[0];
+  const pl = allPlaces().map(p => p.tz);
+  // 登録した場所に候補のゾーンがあればそれを優先、なければ最も一般的な候補（先頭）
+  return c.find(z => pl.includes(z)) || c[0];
+}
+function findTzTokens(s) {
+  if (!TZ_PATTERNS) buildTzPatterns();
+  const out = [];
+  for (const p of TZ_PATTERNS) {
+    p.re.lastIndex = 0;
+    let m;
+    while ((m = p.re.exec(s))) {
+      const cands = (p.cands(m) || []).filter(z => z && isValidZone(z));
+      if (cands.length) out.push({ start: m.index, end: m.index + m[0].length, text: m[0], kind: p.kind, abbr: p.abbr ? p.abbr(m) : null, cands });
+      if (m[0].length === 0) p.re.lastIndex++;
+    }
+  }
+  return removeOverlaps(out).map(tk => ({ ...tk, zone: chooseZone(tk) }));
+}
+
+/* =========================================================
+ * 解析：日本語の日時（chrono-node を補う独自ルール）
+ * ========================================================= */
+function normalize(s) { // 全角→半角（文字数を変えない）
+  let o = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xFF01 && c <= 0xFF5E) o += String.fromCharCode(c - 0xFEE0);
+    else if (c === 0x3000) o += ' ';
+    else if (c === 0x301C || c === 0x2053) o += '~';
+    else if ((c >= 0x2010 && c <= 0x2015) || c === 0x2212) o += '-';
+    else o += s[i];
+  }
+  return o;
+}
+const WD_MAP = { 月: 1, 火: 2, 水: 3, 木: 4, 金: 5, 土: 6, 日: 7, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
+const REL_DAYS = { 明々後日: 3, 明明後日: 3, しあさって: 3, 明後日: 2, あさって: 2, 一昨日: -2, おととい: -2, 今日: 0, 本日: 0, きょう: 0, 明日: 1, あした: 1, 昨日: -1, きのう: -1, 今夜: 0, 今晩: 0, 今朝: 0, 明朝: 1, 明晩: 1, 明夜: 1 };
+const REL_HINT = { 今夜: '夜', 今晩: '夜', 明晩: '夜', 明夜: '夜', 今朝: '朝', 明朝: '朝' };
+const WD_PAREN = String.raw`(?:\s*\(\s*([月火水木金土日]|mon|tue|wed|thu|fri|sat|sun)[a-z曜日.]*\s*\))?`;
+const RE_D_ABS = new RegExp(String.raw`(?<![\d/:.])(?:(\d{4})\s*[年/.]\s*)?(\d{1,2})\s*(?:月\s*(\d{1,2})\s*日?|\/\s*(\d{1,2}))(?![\d:/])` + WD_PAREN, 'gi');
+const RE_D_ISO = new RegExp(String.raw`(?<![\d/:.-])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d:])` + WD_PAREN, 'gi');
+const RE_D_REL = /(明々後日|明明後日|しあさって|明後日|あさって|一昨日|おととい|今日|本日|きょう|明日|あした|昨日|きのう|今夜|今晩|今朝|明朝|明晩|明夜)/g;
+const RE_D_WD = /(?:(再来週|今週|来週|先週|次の|今度の|この)\s*(?:の\s*)?)?([月火水木金土日])曜(?:日)?/g;
+const RE_D_DOM = /(?<![\d/月.])(\d{1,2})\s*日(?![後間\d曜])/g;
+const RE_DUR = /(?:(あと)\s*)?(?<![\d.])(?:(\d+(?:\.\d+)?)\s*時間\s*(?:(\d+)\s*分|(半))?|(\d+)\s*分(?:間)?|(\d+)\s*日|(\d+)\s*週間)\s*(後|経ったら|たったら)?/g;
+const PREFIX_SRC = '午前|午後|朝|昼|夕方|夕刻|夕|夜|晩|深夜|未明|明け方|早朝';
+const TIME_SRC = String.raw`(?:(${PREFIX_SRC})\s*)?(?<![\d:/.])(?:(\d{1,2})\s*時(?!間)(?:\s*(\d{1,2})\s*分(?!後|間)|\s*(半))?|(\d{1,2}):(\d{2})(?!\d)|(\d{1,2})(?=\s*[ap]\.?m\.?(?![a-z])))(?:\s*([ap])\.?m\.?(?![a-z]))?|(正午)`;
+const RE_TIME = new RegExp(TIME_SRC, 'gi');
+const RE_TIME_Y = new RegExp(TIME_SRC, 'iy');
+const RE_RANGE_SEP = /\s*(?:~|-|–|—|から|より|to|until|till)\s*/iy;
+const RE_PREFIX_ONLY = new RegExp(`^(?:${PREFIX_SRC})\\s*`);
+
+function parseTimeMatch(m) {
+  if (m[9]) return { h: 12, m: 0, prefix: null, suf: null };
+  let h, mi = 0;
+  if (m[2] != null) { h = +m[2]; if (m[3] != null) mi = +m[3]; else if (m[4]) mi = 30; }
+  else if (m[5] != null) { h = +m[5]; mi = +m[6]; }
+  else h = +m[7];
+  const suf = m[8] ? m[8].toLowerCase() : null;
+  if (mi > 59 || h > 29 || (suf && (h < 1 || h > 12))) return null;
+  return { h, m: mi, prefix: m[1] || null, suf };
+}
+function to24(tm, hint) {
+  let h = tm.h;
+  const p = tm.prefix || (tm.suf ? null : hint) || null;
+  if (tm.suf) h = tm.suf === 'p' ? (h % 12) + 12 : h % 12;
+  else if (p) {
+    if (/^(午後|夕方|夕刻|夕|晩)$/.test(p)) { if (h < 12) h += 12; }
+    else if (p === '昼') { if (h <= 6) h += 12; }
+    else if (p === '夜') { if (h <= 4) h += 24; else if (h < 12) h += 12; else if (h === 12) h = 24; }
+    else if (p === '深夜') { if (h <= 5) h += 24; else if (h < 12) h += 12; else if (h === 12) h = 24; }
+    else if (p === '午前') { if (h === 12) h = 0; }
+  }
+  return { h: h % 24, m: tm.m, dayAdd: Math.floor(h / 24) };
+}
+function collect(re, s, fn) {
+  const out = []; re.lastIndex = 0; let m;
+  while ((m = re.exec(s))) { const r = fn(m); if (r) out.push({ start: m.index, end: m.index + m[0].length, text: m[0], ...r }); }
+  return out;
+}
+function extractCustom(s, tokens) {
+  const blockTz = tokens.map(k => ({ start: k.start, end: k.end }));
+  // 1) 「30分後」「2時間後」「あと1時間」
+  const durs = collect(RE_DUR, s, m => {
+    if (!m[1] && !m[8]) return null;
+    let ms;
+    if (m[2] != null) ms = (+m[2] + (m[3] ? +m[3] / 60 : 0) + (m[4] ? .5 : 0)) * 3600e3;
+    else if (m[5] != null) ms = +m[5] * 60e3;
+    else if (m[6] != null) ms = +m[6] * 864e5;
+    else ms = +m[7] * 7 * 864e5;
+    return { type: 'dur', ms };
+  }).map(d => ({ ...d, end: d.start + d.text.trimEnd().length })).filter(d => !overlapsAny(d, blockTz));
+  // 2) 日付
+  let dates = [
+    ...collect(RE_D_ABS, s, m => ({ spec: { type: 'abs', y: m[1] ? +m[1] : null, m: +m[2], d: +(m[3] ?? m[4]), wd: m[5] ? WD_MAP[m[5].toLowerCase()] : null } })),
+    ...collect(RE_D_ISO, s, m => ({ spec: { type: 'abs', y: +m[1], m: +m[2], d: +m[3], wd: m[4] ? WD_MAP[m[4].toLowerCase()] : null } })),
+    ...collect(RE_D_REL, s, m => ({ spec: { type: 'rel', n: REL_DAYS[m[1]] }, hint: REL_HINT[m[1]] || null })),
+    ...collect(RE_D_WD, s, m => ({ spec: { type: 'wd', mod: m[1] || null, wd: WD_MAP[m[2]] } })),
+    ...collect(RE_D_DOM, s, m => ({ spec: { type: 'dom', d: +m[1] } })),
+  ].filter(d => d.spec.type !== 'abs' || (d.spec.m >= 1 && d.spec.m <= 12 && d.spec.d >= 1 && d.spec.d <= 31));
+  dates = removeOverlaps(dates).filter(d => !overlapsAny(d, blockTz) && !overlapsAny(d, durs));
+  // 3) 時刻（範囲も）
+  const times = [];
+  const blockers = [...blockTz, ...durs];
+  RE_TIME.lastIndex = 0;
+  let m;
+  while ((m = RE_TIME.exec(s))) {
+    let start = m.index, end = m.index + m[0].length;
+    const tm = parseTimeMatch(m);
+    if (!tm) continue;
+    if (overlapsAny({ start, end }, blockers)) continue;
+    if (overlapsAny({ start, end }, dates)) {
+      // 「今夜9時」のように接頭語が日付と重なる場合は接頭語を外す
+      const pl = m[1] ? (m[0].match(RE_PREFIX_ONLY)?.[0].length || 0) : 0;
+      if (!pl || overlapsAny({ start: start + pl, end }, dates)) continue;
+      start += pl; tm.prefix = null;
+    }
+    let endTm = null;
+    RE_RANGE_SEP.lastIndex = end;
+    const sm = RE_RANGE_SEP.exec(s);
+    if (sm) {
+      RE_TIME_Y.lastIndex = end + sm[0].length;
+      const em = RE_TIME_Y.exec(s);
+      if (em) { const e2 = parseTimeMatch(em); if (e2) { endTm = e2; end = RE_TIME_Y.lastIndex; } }
+    }
+    times.push({ start, end, tm, endTm });
+    RE_TIME.lastIndex = end;
+  }
+  // 4) 日付と時刻の組み合わせ
+  const items = [];
+  const used = new Set();
+  const gapClean = (a, b) => { let g = ''; for (let i = a; i < b; i++) if (!tokens.some(k => i >= k.start && i < k.end)) g += s[i]; return g; };
+  for (const tt of times) {
+    const prev = dates.filter(d => d.end <= tt.start).pop();
+    const it = { type: 'dt', start: tt.start, end: tt.end, time: tt.tm, endTime: tt.endTm, date: null, hint: null };
+    if (prev) {
+      const gap = gapClean(prev.end, tt.start);
+      if (/^[\s、,のはにでからを]*$/.test(gap)) { Object.assign(it, { start: prev.start, date: prev.spec, hint: prev.hint }); used.add(prev); }
+      else if (!/[。!?\n]/.test(s.slice(prev.end, tt.start))) { Object.assign(it, { date: prev.spec, hint: prev.hint, ctx: prev }); used.add(prev); }
+    }
+    it.text = s.slice(it.start, it.end);
+    items.push(it);
+  }
+  for (const d of dates) if (!used.has(d)) items.push({ type: 'date', start: d.start, end: d.end, text: d.text, date: d.spec, hint: d.hint });
+  for (const d of durs) items.push(d);
+  return items;
+}
+function resolveDateSpec(spec, today) {
+  const zone = today.zone;
+  switch (spec.type) {
+    case 'abs': {
+      let dt = DateTime.fromObject({ year: spec.y ?? today.year, month: spec.m, day: spec.d }, { zone });
+      if (!dt.isValid || dt.day !== spec.d) return null;
+      if (spec.y == null && dt < today.minus({ days: 30 })) dt = dt.plus({ years: 1 });
+      const note = (spec.wd && spec.wd !== dt.weekday) ? t('noteWeekday', WD[S.lang][spec.wd - 1], WD[S.lang][dt.weekday - 1]) : null;
+      return { dt, note };
+    }
+    case 'rel': return { dt: today.plus({ days: spec.n }) };
+    case 'wd': {
+      const cur = today.weekday, tg = spec.wd;
+      let d;
+      switch (spec.mod) {
+        case '今週': case 'この': d = tg - cur; break;
+        case '来週': d = tg - cur + 7; break;
+        case '再来週': d = tg - cur + 14; break;
+        case '先週': d = tg - cur - 7; break;
+        case '次の': case '今度の': d = ((tg - cur + 7) % 7) || 7; break;
+        default: d = (tg - cur + 7) % 7;
+      }
+      return { dt: today.plus({ days: d }), wdFree: !spec.mod };
+    }
+    case 'dom': {
+      if (spec.d < 1 || spec.d > 31) return null;
+      let base = today.startOf('month');
+      for (let i = 0; i < 3; i++) {
+        if (spec.d <= base.daysInMonth) { const dt = base.set({ day: spec.d }); if (dt >= today) return { dt }; }
+        base = base.plus({ months: 1 });
+      }
+      return null;
+    }
+  }
+  return null;
+}
+function resolveCustom(it, zone, nowMs, refZone = zone) {
+  const now = DateTime.fromMillis(nowMs).setZone(zone);
+  const today = now.startOf('day');
+  if (it.type === 'dur') return { start: DateTime.fromMillis(nowMs + it.ms).setZone(zone), end: null, kind: 'rel', notes: [] };
+  const notes = [];
+  let base = today, wdFree = false;
+  if (it.date) {
+    // 「明日」「来週」などはメッセージの基準の場所（refZone）の今日から数え、その日付を zone の日付として使う
+    const refToday = DateTime.fromMillis(nowMs).setZone(refZone).startOf('day');
+    const rd = resolveDateSpec(it.date, refToday);
+    if (!rd) return null;
+    base = DateTime.fromObject({ year: rd.dt.year, month: rd.dt.month, day: rd.dt.day }, { zone }); wdFree = !!rd.wdFree;
+    if (rd.note) notes.push(rd.note);
+  }
+  if (it.ctx) notes.push(t('noteCtx', it.ctx.text));
+  if (!it.time) {
+    let st = base;
+    if (wdFree && st < today) st = st.plus({ days: 7 });
+    notes.push(t('noteDateOnly'));
+    return { start: st, end: st.plus({ days: 1 }), kind: 'date', notes };
+  }
+  const at = (b, tt) => { const d = b.plus({ days: tt.dayAdd }); return DateTime.fromObject({ year: d.year, month: d.month, day: d.day, hour: tt.h, minute: tt.m }, { zone }); };
+  const t0 = to24(it.time, it.hint);
+  let st = at(base, t0), shift = 0;
+  if (!it.date && st < now.minus({ minutes: 5 })) shift = 1;      // 時刻だけ → 過ぎていたら翌日
+  if (wdFree && st < now) shift = 7;                                // 「火曜」だけ → 過ぎていたら翌週
+  if (shift) st = at(base.plus({ days: shift }), t0);
+  let en = null;
+  if (it.endTime) {
+    const e = it.endTime;
+    const inh = (e.prefix || e.suf) ? e : { ...e, prefix: it.time.prefix || null, suf: it.time.suf || null };
+    en = at(base.plus({ days: shift }), to24(inh, (e.prefix || e.suf) ? null : it.hint));
+    let guard = 0;
+    while (en <= st && guard++ < 3) en = en.plus({ days: 1 });
+  }
+  return { start: st, end: en, kind: 'abs', notes };
+}
+
+/* =========================================================
+ * 解析：chrono-node（英語・日本語）
+ * ========================================================= */
+const REL_EN = /\b(in|after|within)\s+(a|an|one|two|three|four|five|ten|few|half|\d+)\b|\b(later|from now|ago)\b|^\s*now\s*$/i;
+function makeRef(zone, nowMs) { const z = DateTime.fromMillis(nowMs).setZone(zone); return new Date(z.year, z.month - 1, z.day, z.hour, z.minute, z.second); }
+function compsOf(c) {
+  return { y: c.get('year'), m: c.get('month'), d: c.get('day'), h: c.get('hour'), mi: c.get('minute'), sec: c.get('second') || 0, hasTime: c.isCertain('hour') };
+}
+function runChrono(parser, text, zone, nowMs) {
+  const ref = makeRef(zone, nowMs);
+  let rs = [];
+  try { rs = parser.parse(text, ref, { forwardDate: true }); } catch { return []; }
+  return rs.map(r => {
+    const comps = compsOf(r.start);
+    const local = new Date(comps.y, comps.m - 1, comps.d, comps.h, comps.mi, comps.sec);
+    const lead = r.text.length - r.text.trimStart().length;
+    const txt = r.text.trim();
+    return { type: 'chrono', start: r.index + lead, end: r.index + lead + txt.length, text: txt, comps, endComps: r.end ? compsOf(r.end) : null, rel: REL_EN.test(r.text), diffMs: local - ref };
+  });
+}
+function resolveChrono(it, zone, primary, nowMs, parser) {
+  if (it.rel) return { start: DateTime.fromMillis(nowMs + it.diffMs).setZone(zone), end: null, kind: 'rel', notes: [] };
+  let c = it;
+  if (zone !== primary) { const again = runChrono(parser, it.text, zone, nowMs)[0]; if (again) c = again; }
+  const mk = k => DateTime.fromObject({ year: k.y, month: k.m, day: k.d, hour: k.hasTime ? k.h : 0, minute: k.hasTime ? k.mi : 0 }, { zone });
+  const st = mk(c.comps);
+  if (!c.comps.hasTime) return { start: st, end: st.plus({ days: 1 }), kind: 'date', notes: [t('noteDateOnly')] };
+  let en = c.endComps ? mk({ ...c.endComps, hasTime: true }) : null;
+  if (en && en <= st) en = en.plus({ days: 1 });
+  return { start: st, end: en, kind: 'abs', notes: [] };
+}
+
+/* =========================================================
+ * 解析：まとめ
+ * ========================================================= */
+function assignToken(it, tokens, s) {
+  const inside = tokens.find(k => k.start >= it.start && k.end <= it.end);
+  if (inside) return inside;
+  const after = tokens.find(k => k.start >= it.end && k.start - it.end <= 4 && /^[\s(,、]*$/.test(s.slice(it.end, k.start)));
+  if (after) return after;
+  const before = tokens.filter(k => k.end <= it.start && it.start - k.end <= 6 && /^[\s、,(]*(?:で|の|に|では|だと)?[\s、,]*$/.test(s.slice(k.end, it.start))).pop();
+  if (before) return before;
+  const zones = new Set(tokens.map(k => k.zone));
+  if (tokens.length && zones.size === 1) return tokens[0];
+  return null;
+}
+function parseMessage(raw, opts = {}) {
+  const sourceZone = opts.sourceZone || getSourceZone();
+  const nowMs = opts.nowMs ?? Date.now();
+  const s = normalize(raw);
+  const tokens = findTzTokens(s);
+  const primary = tokens[0]?.zone || sourceZone;
+  // 比較用の長さ：タイムゾーン表記と空白を除いた文字数（同じなら独自ルール > chrono英語 > chrono日本語）
+  const coreLen = x => { let n = 0; for (let i = x.start; i < x.end; i++) if (!/\s/.test(s[i]) && !tokens.some(k => i >= k.start && i < k.end)) n++; return n; };
+  const cands = [
+    ...extractCustom(s, tokens).map(x => ({ ...x, src: 'custom', pri: 3 })),
+    ...runChrono(chrono.en, s, primary, nowMs).map(x => ({ ...x, src: 'en', pri: 2 })),
+    ...runChrono(chrono.ja, s, primary, nowMs).map(x => ({ ...x, src: 'ja', pri: 1 })),
+  ].filter(x => !tokens.some(k => x.start >= k.start && x.end <= k.end));
+  const picked = removeOverlaps(cands, coreLen);
+  let results = [];
+  for (const it of picked) {
+    const tok = it.kind === 'rel' ? null : assignToken(it, tokens, s);
+    const zone = tok?.zone || sourceZone;
+    let r;
+    try {
+      r = it.src === 'custom' ? resolveCustom(it, zone, nowMs, primary) : resolveChrono(it, zone, primary, nowMs, it.src === 'en' ? chrono.en : chrono.ja);
+    } catch (e) { console.warn(e); r = null; }
+    if (!r || !r.start?.isValid) continue;
+    const useTok = r.kind === 'rel' ? null : tok;
+    const z = useTok ? zone : sourceZone;
+    r.start = r.start.setZone(z); if (r.end) r.end = r.end.setZone(z);
+    if (useTok?.abbr) {
+      const actual = zoneAbbr(r.start);
+      if ((STD_ABBR.has(useTok.abbr) && r.start.isInDST) || (DST_ABBR.has(useTok.abbr) && !r.start.isInDST)) r.notes.push(t('noteDST', useTok.abbr, actual || ''));
+    }
+    results.push({ ...r, zone: z, tok: useTok, text: it.text, span: [it.start, it.end], ctx: it.ctx ? [it.ctx.start, it.ctx.end] : null, src: it.src });
+  }
+  const timed = results.filter(r => r.kind !== 'date');
+  if (timed.length) results = timed;
+  // 文中の順番に関係なく、日時が早い順に並べる
+  const byText = results.map(r => r.span[0]);
+  results.sort((a, b) => a.start - b.start || a.span[0] - b.span[0]);
+  const reordered = results.some((r, i) => r.span[0] !== byText[i]);
+  return { text: s, tokens, results, sourceZone, reordered };
+}
+
+/* =========================================================
+ * 描画：変換結果
+ * ========================================================= */
+function getSourceZone() {
+  const v = R.sourceSel;
+  if (v.startsWith('p:')) { const p = S.places.find(x => x.id === v.slice(2)); if (p) return p.tz; }
+  if (v.startsWith('c:') && CITY_BY_KEY[v.slice(2)]) return CITY_BY_KEY[v.slice(2)].tz;
+  if (v.startsWith('z:') && isValidZone(v.slice(2))) return v.slice(2);
+  return S.home.tz;
+}
+function cardHTML(p, s, e, refISO, opts = {}) {
+  const ls = s.setZone(p.tz), le = e ? e.setZone(p.tz) : null;
+  const per = period(ls.hour);
+  const perEnd = le ? period(le.minus({ minutes: 1 }).hour) : null;
+  const warnP = ['late', 'early'].includes(per) ? per : (perEnd && ['late', 'early'].includes(perEnd) ? perEnd : null);
+  const dd = diffLabel(dayDiff(ls, refISO));
+  let endHTML = '';
+  if (le) endHTML = `<span class="to">–${le.toISODate() === ls.toISODate() ? fmtTime(le) : `${fmtDateShort(le)} ${fmtTime(le)}`}</span>`;
+  const abbr = zoneAbbr(ls);
+  return `<div class="card ${per}">
+    <div class="c1"><span class="city">${p.isHome ? '🏠 ' : ''}${flagOf(p.tz)} ${esc(placeName(p))}</span>${warnP ? `<span class="badge warn">${t(warnP)}</span>` : ''}<span class="time">${esc(fmtTime(ls))}${opts.secs ? `<span class="sec">:${pad(ls.second)}</span>` : ''}${endHTML}</span></div>
+    <div class="c2"><span class="date">${esc(fmtDateLong(ls))}</span>${dd ? `<span class="diff">${esc(dd)}</span>` : ''}<span class="meta">${abbr && !abbr.startsWith('UTC') ? esc(abbr) : fmtOffset(ls)}</span></div>
+  </div>`;
+}
+function cardsHTML(s, e, refZone, opts = {}) {
+  const refISO = s.setZone(refZone).toISODate();
+  return `<div class="cards">${allPlaces().map(p => cardHTML(p, s, e, refISO, { ...opts, isSrc: opts.markSrc && p.tz === refZone })).join('')}</div>`;
+}
+// 返信に貼る用：1行1場所「🇯🇵 東京：11/28(土) 19:00 JST」/「🇯🇵 Tokyo: Sat 11/28 19:00 JST」
+// 行は現地の日付・時刻が早い順に並べる（同じなら場所の登録順）
+function copyLine(s, e, lang = S.lang) {
+  return withLang(lang, () => allPlaces().map((p, i) => {
+    const ls = s.setZone(p.tz), le = e ? e.setZone(p.tz) : null;
+    let str = `${fmtDateShort(ls)} ${fmtTime(ls)}`;
+    if (le) str += '–' + (le.toISODate() === ls.toISODate() ? fmtTime(le) : `${fmtDateShort(le)} ${fmtTime(le)}`);
+    const ab = zoneAbbr(ls);
+    return { key: ls.toFormat('yyyyLLddHHmm'), i, line: `${flagOf(p.tz)} ${placeName(p)}${lang === 'ja' ? '：' : ': '}${str}${ab ? ' ' + ab : ''}` };
+  }).sort((a, b) => a.key.localeCompare(b.key) || a.i - b.i).map(x => x.line).join('\n'));
+}
+function copyEntry(x, lang) { return (x.title ? `📅 ${x.title}\n` : '') + copyLine(x.s, x.e, lang); }
+function currentEntries() {
+  if (R.mode === 'text' && R.parsed?.results.length) return R.parsed.results.map(r => ({ s: r.start, e: r.end }));
+  if (R.mode === 'events' && R.evList?.length) return R.evList;
+  if (R.mode === 'manual' && R.manual) { const m = manualRange(); if (m) return [{ ...m, title: R.manual.title }]; }
+  return [{ s: DateTime.now().setZone(S.home.tz), e: null }];
+}
+function manualRange() {
+  const s = DateTime.fromISO(R.manual.wall, { zone: getSourceZone() });
+  if (!s.isValid) return null;
+  return { s, e: R.manual.durMs ? s.plus({ milliseconds: R.manual.durMs }) : null };
+}
+function renderResults() {
+  const box = $('#results');
+  const sec = $('#resultSec'); sec.hidden = false;
+  if (R.mode === 'text' && R.parsed) {
+    const rs = R.parsed.results;
+    if (!rs.length) {
+      $('#resTitle').textContent = t('textTitle', 0);
+      box.innerHTML = `<div class="empty">${esc(t('notFound'))}</div>`;
+      return;
+    }
+    $('#resTitle').textContent = t('textTitle', rs.length);
+    box.innerHTML = (R.parsed.reordered ? `<div class="note">↕ ${esc(t('reordered'))}</div>` : '') + rs.map((r, i) => {
+      const lab = `${fmtRange(r.start, r.end)} ${zoneLabel(r.start)}`;
+      const subs = [];
+      if (r.tok) {
+        let sel = '';
+        if (r.tok.cands.length > 1 && r.tok.abbr) {
+          sel = `<select data-abbr="${esc(r.tok.abbr)}" aria-label="${esc(r.tok.abbr)}">${r.tok.cands.map(z => `<option value="${esc(z)}" ${z === r.zone ? 'selected' : ''}>${esc(zoneName(z))} (${fmtOffset(r.start.setZone(z))})</option>`).join('')}</select>`;
+          subs.push(`<span>${esc(t('ambiguous'))}</span>`);
+        }
+        subs.unshift(`<span>${esc(t('detectedTz', r.tok.text, zoneName(r.zone)))}</span>`);
+        if (sel) subs.push(sel);
+      }
+      const main = r.kind === 'rel'
+        ? `<q>${esc(r.text)}</q> → <strong>${esc(lab)}</strong>${esc(t('fromNowCalc'))}`
+        : `<q>${esc(r.text)}</q> → <strong>${esc(lab)}</strong>`;
+      return `<div class="result">
+        <div class="interp">${rs.length > 1 ? `<span class="num">${i + 1}</span>` : ''}
+          <div class="body"><div class="main">${main}</div><div class="sub">${subs.join('')}</div>${r.notes.length ? `<div class="notes">⚠ ${r.notes.map(esc).join('<br>⚠ ')}</div>` : ''}</div>
+          ${rs.length > 1 ? `<div class="copy-btns"><button class="btn sm" data-copy="${i}" data-lang="ja" title="日本語でコピー">📋 日本語</button><button class="btn sm" data-copy="${i}" data-lang="en" title="Copy in English">📋 EN</button></div>` : ''}
+        </div>
+        ${cardsHTML(r.start, r.end, r.zone, { markSrc: true })}
+      </div>`;
+    }).join('');
+    return;
+  }
+  if (R.mode === 'events' && R.evList?.length) {
+    $('#resTitle').textContent = t('bulkTitle', R.evList.length);
+    box.innerHTML = R.evList.map((x, i) => `<div class="result">
+        <div class="interp"><span class="num">${i + 1}</span>
+          <div class="body"><div class="main"><strong>📅 ${esc(x.title)}</strong></div><div class="sub"><span>${esc(x.allDay ? fmtDateLong(x.s) + ' · ' + t('allDay') : fmtRange(x.s, x.e) + ' ' + zoneLabel(x.s))}</span></div></div>
+          <div class="copy-btns"><button class="btn sm" data-copy="${i}" data-lang="ja" title="日本語でコピー">📋 日本語</button><button class="btn sm" data-copy="${i}" data-lang="en" title="Copy in English">📋 EN</button></div>
+        </div>
+        ${cardsHTML(x.s, x.e, x.s.zoneName, { markSrc: true })}
+      </div>`).join('');
+    return;
+  }
+  if (R.mode === 'manual' && R.manual) {
+    const m = manualRange();
+    if (m) {
+      $('#resTitle').textContent = R.manual.title ? `📅 ${R.manual.title}` : t('manualTitle');
+      box.innerHTML = `<div class="interp"><div class="body"><div class="main"><strong>${esc(fmtRange(m.s, m.e))} ${esc(zoneLabel(m.s))}</strong></div><div class="sub">${esc(t('srcPlace', zoneName(m.s.zoneName)))}</div></div></div>` + cardsHTML(m.s, m.e, m.s.zoneName, { markSrc: true });
+      return;
+    }
+  }
+  sec.hidden = true; box.innerHTML = '';
+}
+function renderNow() { $('#nowCards').innerHTML = cardsHTML(DateTime.now().setZone(S.home.tz), null, S.home.tz, { secs: true }); }
+function renderHighlight() {
+  const raw = $('#msg').value;
+  const cls = new Array(raw.length).fill('');
+  if (R.mode === 'text' && R.parsed) {
+    for (const r of R.parsed.results) {
+      for (let i = r.span[0]; i < r.span[1]; i++) cls[i] = 'dt';
+      if (r.ctx) for (let i = r.ctx[0]; i < r.ctx[1]; i++) if (!cls[i]) cls[i] = 'ctx';
+    }
+    for (const k of R.parsed.tokens) for (let i = k.start; i < k.end; i++) cls[i] = 'tz';
+  }
+  let html = '', i = 0;
+  while (i < raw.length) {
+    let j = i; while (j < raw.length && cls[j] === cls[i]) j++;
+    const seg = esc(raw.slice(i, j));
+    html += cls[i] ? `<mark class="${cls[i]}">${seg}</mark>` : seg;
+    i = j;
+  }
+  $('#hl').innerHTML = html + (raw.endsWith('\n') ? ' ' : '') + '&#8203;';
+  syncScroll();
+}
+function syncScroll() { $('#hl').scrollTop = $('#msg').scrollTop; }
+
+/* =========================================================
+ * 入力
+ * ========================================================= */
+function onText() {
+  const v = $('#msg').value;
+  if (v.trim()) {
+    R.mode = 'text'; R.manual = null; R.evList = null; syncDTNow();
+    R.parsed = parseMessage(v);
+  } else {
+    R.parsed = null;
+    if (R.mode === 'text') R.mode = 'now';
+  }
+  renderHighlight(); renderResults();
+}
+/* 日時の指定：月・日・年・時刻を別々に。手で変えるまでは「元の場所」の今の時刻が入っている */
+function fillDT(dt) {
+  const y0 = DateTime.now().year;
+  const yrs = [y0 - 1, y0, y0 + 1, y0 + 2]; if (!yrs.includes(dt.year)) yrs.push(dt.year);
+  $('#dtY').innerHTML = yrs.sort().map(y => `<option value="${y}">${y}</option>`).join('');
+  $('#dtM').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('#dtY').value = dt.year; $('#dtM').value = dt.month;
+  fillDays(dt.day);
+  $('#dtT').value = dt.toFormat('HH:mm');
+  $('#dtRange').value = Math.round((dt.hour * 60 + dt.minute) / 15) * 15;
+  $('#dtRangeLab').textContent = fmtTime(dt);
+}
+function fillDays(day) {
+  const n = DateTime.fromObject({ year: +$('#dtY').value, month: +$('#dtM').value }).daysInMonth;
+  const d = Math.min(day ?? +$('#dtD').value ?? 1, n);
+  $('#dtD').innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('#dtD').value = d || 1;
+}
+function syncDTNow() { if (R.mode !== 'manual') fillDT(DateTime.now().setZone(getSourceZone())); }
+function dtFromFields() { return DateTime.fromISO(readDT()); }
+function readDT() {
+  const [h, mi] = ($('#dtT').value || '00:00').split(':').map(Number);
+  return DateTime.fromObject({ year: +$('#dtY').value, month: +$('#dtM').value, day: +$('#dtD').value, hour: h, minute: mi }).toFormat("yyyy-LL-dd'T'HH:mm");
+}
+function setText(v) { $('#msg').value = v; onText(); }
+function backToNow() { R.mode = 'now'; R.manual = null; R.evList = null; R.parsed = null; $('#msg').value = ''; R.sourceSel = 'home'; renderSourceSel(); syncDTNow(); renderHighlight(); renderResults(); }
+function renderSourceSel() {
+  const sel = $('#sourceSel');
+  const ps = allPlaces();
+  const tzSet = new Set(ps.map(p => p.tz));
+  const others = CITIES.filter(c => !tzSet.has(c.tz) || !ps.some(p => p.city === c.key)).sort((a, b) => cityName(a).localeCompare(cityName(b), S.lang));
+  sel.innerHTML = `<optgroup label="${esc(t('myPlaces'))}">${ps.map(p => `<option value="${p.isHome ? 'home' : 'p:' + p.id}">${p.isHome ? '🏠 ' : ''}${esc(placeName(p))} (${fmtOffset(DateTime.now().setZone(p.tz))})</option>`).join('')}</optgroup>
+    <optgroup label="${esc(t('otherCities'))}">${others.map(c => `<option value="c:${c.key}">${esc(cityName(c))}</option>`).join('')}</optgroup>`;
+  if (![...sel.options].some(o => o.value === R.sourceSel)) R.sourceSel = 'home';
+  sel.value = R.sourceSel;
+}
+
+/* 音声入力 */
+function setupSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $('#micBtn'), note = $('#micNote');
+  $('#speechLang').value = S.speechLang;
+  let reason = null;
+  if (!SR) reason = t('micUnsupported');
+  else if (!window.isSecureContext) reason = t('micInsecure');
+  if (reason) { btn.disabled = true; btn.title = reason; note.hidden = false; note.className = 'note warn'; note.textContent = '🎤 ' + reason; return; }
+  btn.onclick = () => {
+    if (R.recognizing) { R.rec?.stop(); return; }
+    const rec = new SR();
+    R.rec = rec;
+    rec.lang = S.speechLang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    const base = $('#msg').value.trim() ? $('#msg').value.replace(/\s*$/, ' ') : '';
+    rec.onstart = () => { R.recognizing = true; btn.classList.add('rec'); btn.innerHTML = `⏹ ${esc(t('micStop'))}`; note.hidden = false; note.className = 'note'; note.textContent = t('micListening'); };
+    rec.onresult = ev => { let txt = ''; for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript; setText(base + txt); };
+    rec.onerror = ev => { note.hidden = false; note.className = 'note warn'; note.textContent = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') ? t('micDenied') : t('micError') + ev.error; };
+    rec.onend = () => { R.recognizing = false; btn.classList.remove('rec'); btn.innerHTML = `🎤 ${esc(t('mic'))}`; if (note.className === 'note') note.hidden = true; };
+    try { rec.start(); } catch (e) { note.hidden = false; note.className = 'note warn'; note.textContent = t('micError') + e.message; }
+  };
+}
+
+/* =========================================================
+ * 場所の設定
+ * ========================================================= */
+function normQ(s) {
+  return s.normalize('NFKC').toLowerCase().replace(/[\s.\-_'’,()（）・]/g, '').replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+}
+function searchPlaces(q) {
+  const nq = normQ(q);
+  if (!nq) return [];
+  const scored = [];
+  for (const c of CITIES) {
+    let best = 0;
+    for (const n of [c.en, c.ja, ...c.aliases, c.tz]) {
+      const nn = normQ(n);
+      if (nn === nq) best = Math.max(best, 100);
+      else if (nn.startsWith(nq)) best = Math.max(best, 80 - Math.min(20, nn.length - nq.length));
+      else if (nn.includes(nq)) best = Math.max(best, 50);
+    }
+    if (best) scored.push({ score: best, city: c, tz: c.tz });
+  }
+  const cityTz = new Set(scored.map(x => x.tz));
+  for (const z of ALL_ZONES) {
+    if (cityTz.has(z)) continue;
+    const nz = normQ(z);
+    if (nz.includes(nq) || normQ(z.split('/').pop()).startsWith(nq)) scored.push({ score: 30, city: null, tz: z });
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, 8);
+}
+function attachSearch(input, onPick) {
+  const list = input.parentElement.querySelector('ul');
+  let items = [], active = 0;
+  const draw = () => {
+    list.innerHTML = items.map((it, i) => {
+      const name = it.city ? `${cityName(it.city)} <span class="muted">/ ${esc(S.lang === 'ja' ? it.city.en : it.city.ja)}</span>` : esc(it.tz);
+      return `<li role="option" data-i="${i}" class="${i === active ? 'active' : ''}">${name}<small>${esc(it.tz)} · ${fmtOffset(DateTime.now().setZone(it.tz))} · ${esc(fmtTime(DateTime.now().setZone(it.tz)))}</small></li>`;
+    }).join('');
+    list.hidden = !items.length;
+  };
+  const pick = i => { const it = items[i]; if (!it) return; onPick(it.city ? placeFromCity(it.city) : placeFromTz(it.tz)); input.value = ''; items = []; draw(); };
+  input.addEventListener('input', () => { items = searchPlaces(input.value); active = 0; draw(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { active = Math.max(0, active - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter') { pick(active); e.preventDefault(); }
+    else if (e.key === 'Escape') { items = []; draw(); }
+  });
+  list.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
+  input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
+  input.addEventListener('focus', () => { if (items.length) list.hidden = false; });
+}
+function placeRowHTML(p, i, n) {
+  const now = DateTime.now().setZone(p.tz);
+  const info = `<div class="pinfo"><div class="pname">${flagOf(p.tz)} ${esc(placeName(p))}</div><div class="ptz">${esc(p.tz)} · ${fmtOffset(now)} · ${esc(fmtTime(now))}</div></div>`;
+  if (p.isHome) return `<div class="place-row home">🏠 ${info}</div>`;
+  return `<div class="place-row" draggable="true" data-id="${p.id}"><span class="handle" aria-hidden="true">⋮⋮</span>${info}
+    <div class="pact"><button class="btn ghost" data-act="up" ${i === 0 ? 'disabled' : ''} aria-label="${esc(t('up'))}">↑</button><button class="btn ghost" data-act="down" ${i === n - 1 ? 'disabled' : ''} aria-label="${esc(t('down'))}">↓</button><button class="btn ghost" data-act="del" aria-label="${esc(t('remove'))}">✕</button></div></div>`;
+}
+function renderPlaces() {
+  $('#homeRow').innerHTML = placeRowHTML({ ...S.home, isHome: true });
+  $('#placeList').innerHTML = S.places.length ? S.places.map((p, i) => placeRowHTML(p, i, S.places.length)).join('') : `<div class="empty">${esc(t('noExtra'))}</div>`;
+  $('#placesSum').textContent = allPlaces().map(placeName).join(' · ');
+  const have = new Set(allPlaces().map(p => p.tz));
+  const quick = ['tokyo', 'new_york', 'london', 'los_angeles', 'paris', 'singapore', 'sydney', 'shanghai', 'seoul', 'chicago', 'honolulu', 'delhi'].map(k => CITY_BY_KEY[k]).filter(c => c && !have.has(c.tz)).slice(0, 6);
+  $('#quickAdd').innerHTML = quick.length ? `<span class="small muted">${esc(t('quickAdd'))}</span>` + quick.map(c => `<button class="chip" data-key="${c.key}">＋ ${esc(cityName(c))}</button>`).join('') : '';
+  if (S.firstRunTz) {
+    $('#firstRun').innerHTML = `<div class="banner">💡 <span>${esc(t('firstRun', placeName(S.home), S.firstRunTz))}</span><button class="btn" id="frOk">${esc(t('ok'))}</button></div>`;
+    $('#frOk').onclick = () => { S.firstRunTz = null; save(); renderPlaces(); };
+  } else $('#firstRun').innerHTML = '';
+}
+function placesChanged() { save(); renderPlaces(); renderSourceSel(); if (R.mode === 'text') onText(); else renderResults(); renderCalendar(); renderNow(); }
+function setupPlaces() {
+  const det = $('#placesSec');
+  det.open = S.placesOpen;
+  det.addEventListener('toggle', () => { S.placesOpen = det.open; save(); });
+  attachSearch($('#homeSearch'), p => { S.home = p; S.firstRunTz = null; S.places = S.places.filter(x => !(x.tz === p.tz && x.city === p.city)); placesChanged(); });
+  attachSearch($('#addSearch'), p => { if (allPlaces().some(x => x.tz === p.tz && x.city === p.city)) return; S.places.push(p); placesChanged(); });
+  $('#quickAdd').addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) { S.places.push(placeFromCity(CITY_BY_KEY[b.dataset.key])); placesChanged(); } });
+  const list = $('#placeList');
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = b.closest('.place-row').dataset.id; const i = S.places.findIndex(p => p.id === id);
+    if (b.dataset.act === 'del') S.places.splice(i, 1);
+    if (b.dataset.act === 'up' && i > 0) [S.places[i - 1], S.places[i]] = [S.places[i], S.places[i - 1]];
+    if (b.dataset.act === 'down' && i < S.places.length - 1) [S.places[i + 1], S.places[i]] = [S.places[i], S.places[i + 1]];
+    placesChanged();
+  });
+  let dragId = null;
+  list.addEventListener('dragstart', e => { const r = e.target.closest('.place-row'); if (!r) return; dragId = r.dataset.id; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch {} });
+  list.addEventListener('dragend', () => { dragId = null; $$('.place-row', list).forEach(r => r.classList.remove('dragging', 'drop')); });
+  list.addEventListener('dragover', e => { if (!dragId) return; e.preventDefault(); const r = e.target.closest('.place-row'); $$('.place-row', list).forEach(x => x.classList.toggle('drop', x === r && r.dataset.id !== dragId)); });
+  list.addEventListener('drop', e => {
+    e.preventDefault(); const r = e.target.closest('.place-row'); if (!r || !dragId || r.dataset.id === dragId) return;
+    const from = S.places.findIndex(p => p.id === dragId); const [mv] = S.places.splice(from, 1);
+    const to = S.places.findIndex(p => p.id === r.dataset.id); S.places.splice(from <= to ? to + 1 : to, 0, mv);
+    placesChanged();
+  });
+}
+
+/* =========================================================
+ * カレンダー（Google / Apple・Outlook などの .ics を複数まとめて）
+ * ========================================================= */
+function calWindow() { const s = DateTime.now().setZone(S.home.tz).startOf('day'); return { start: s, end: s.plus({ days: 7 }) }; }
+function setCalStatus(msg, warn = false) { const el = $('#calStatus'); el.textContent = msg || ''; el.className = 'note' + (warn ? ' warn' : ''); }
+const CAL_LS = 'tzbridge:cals';
+const SRC_COLORS = ['#ff9f0a', '#30d158', '#bf5af2', '#ff375f', '#64d2ff', '#ffd60a', '#ac8e68'];
+const ORIGIN_ICON = { apple: '🍎', google: '🟦', outlook: '📧', other: '📄' };
+function loadSources() { try { return JSON.parse(localStorage.getItem(CAL_LS) || '[]').filter(s => s && s.text != null); } catch { return []; } }
+function saveSources() {
+  try { localStorage.setItem(CAL_LS, JSON.stringify(R.sources)); return true; }
+  catch { try { localStorage.setItem(CAL_LS, JSON.stringify(R.sources.filter(s => s.url).map(s => ({ ...s, text: '' })))); } catch {} return false; }
+}
+R.sources = loadSources(); R.gEvents = []; R.gYear = null; R.events = [];
+const hasCal = () => !!R.token || R.sources.length > 0;
+const calCount = () => R.sources.length + (R.token ? (R.gCals?.length || 1) : 0);
+function icsMeta(text) {
+  const g = re => (text.match(re)?.[1] || '').trim();
+  const prod = g(/^PRODID:(.*)$/mi), name = g(/^X-WR-CALNAME:(.*)$/mi).replace(/\\([,;\\])/g, '$1');
+  const origin = /apple|icloud/i.test(prod) ? 'apple' : /google/i.test(prod) ? 'google' : /microsoft|outlook/i.test(prod) ? 'outlook' : 'other';
+  return { name, origin };
+}
+const srcLabel = s => `${ORIGIN_ICON[s.origin] || '📄'} ${s.name}`;
+function addIcsSource(text, fileName, url = null) {
+  if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error(t('notIcs'));
+  const m = icsMeta(text), name = m.name || fileName;
+  const ex = R.sources.find(s => url ? s.url === url : (!s.url && s.file === fileName && s.name === name));
+  const src = ex || { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), color: SRC_COLORS[R.sources.length % SRC_COLORS.length] };
+  Object.assign(src, { kind: 'ics', name, file: fileName, origin: m.origin, text, url });
+  if (!ex) R.sources.push(src);
+  return src;
+}
+function srcEvents(src, W0, W1) {
+  if (!src.text) return [];
+  const lab = srcLabel(src);
+  return parseICS(src.text, W0, W1).map(e => ({ ...e, color: src.color, cal: lab, srcId: src.id }));
+}
+// 複数のカレンダーをまとめ、同じ予定（タイトル・開始・終了が同じ）は1つにする
+function mergeEvents(lists) {
+  const seen = new Set(), out = [];
+  for (const e of lists.flat().sort((a, b) => a.start - b.start || a.end - b.end)) {
+    const k = `${normQ(e.title)}|${e.start.toMillis()}|${e.end.toMillis()}`;
+    if (seen.has(k)) continue; seen.add(k); out.push(e);
+  }
+  return out;
+}
+function rebuildEvents() {
+  const { start, end } = calWindow();
+  R.events = mergeEvents([R.gEvents, ...R.sources.map(s => { try { return srcEvents(s, start, end); } catch { return []; } })]);
+}
+async function allEventsFor(start, end) {
+  const lists = R.sources.map(s => { try { return srcEvents(s, start, end); } catch { return []; } });
+  if (R.token) {
+    const key = start.toISODate() + '|' + end.toISODate();
+    if (!R.gYear || R.gYear.key !== key) R.gYear = { key, events: await fetchGoogleEvents(start, end, null, 2500) };
+    lists.push(R.gYear.events);
+  }
+  return mergeEvents(lists);
+}
+async function fetchIcsUrl(u) {
+  const url = u.trim().replace(/^webcals?:\/\//i, 'https://');
+  if (!/^https?:\/\/[^/]+/i.test(url)) throw new Error(t('urlBad'));
+  let r;
+  try { r = await fetch(url, { cache: 'no-store' }); } catch { throw new Error(t('urlCors')); }
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return { url, text: await r.text() };
+}
+async function addIcsFiles(files) {
+  let ok = 0; const errs = [];
+  for (const f of files) {
+    try { addIcsSource(await f.text(), f.name.replace(/\.(ics|ical|icalendar)$/i, '')); ok++; }
+    catch (e) { errs.push(`${f.name}: ${e.message}`); }
+  }
+  afterSourcesChanged(ok ? n => t('icsAdded', ok, n) : null, errs);
+  if (ok) { if ($('#settingsDlg').open) $('#settingsDlg').close(); showTab('cal'); $('#calSec').open = true; }
+}
+function afterSourcesChanged(msgFn, errs = []) {
+  const saved = saveSources(); rebuildEvents();
+  const parts = [msgFn ? msgFn(R.events.length) : '', ...errs.map(e => t('icsError') + e), saved ? '' : t('saveFail')].filter(Boolean);
+  setCalStatus(parts.join(' '), errs.length > 0 || !saved);
+  R.search = R.search && { ...R.search }; renderCalendar();
+  if ($('#calQuery').value.trim()) runCalSearch();
+}
+async function refreshUrlSources(silent = false) {
+  const errs = [];
+  for (const s of R.sources.filter(x => x.url)) {
+    try { const r = await fetchIcsUrl(s.url); addIcsSource(r.text, s.file, s.url); }
+    catch (e) { errs.push(`${s.name}: ${e.message}`); }
+  }
+  if (silent && !errs.length) { saveSources(); rebuildEvents(); renderCalendar(); return; }
+  if (silent) { rebuildEvents(); renderCalendar(); return; }
+  afterSourcesChanged(null, errs);
+}
+
+/* ---------- 表記ゆれに強い検索（ひらがな・カタカナ・漢字の名前・ローマ字・類義語・誤字） ---------- */
+// よくある名字・名前の読み（漢字の名前を ひらがな / ローマ字 と照合するため）。「/」は別の読み
+const NAME_DATA = `佐藤:さとう 鈴木:すずき 高橋:たかはし 田中:たなか 伊藤:いとう 渡辺:わたなべ 渡邊:わたなべ 渡邉:わたなべ 渡部:わたなべ/わたべ 山本:やまもと 中村:なかむら 小林:こばやし 加藤:かとう 吉田:よしだ 山田:やまだ 佐々木:ささき 山口:やまぐち 松本:まつもと 井上:いのうえ 木村:きむら 林:はやし 斎藤:さいとう 斉藤:さいとう 齋藤:さいとう 齊藤:さいとう 清水:しみず 山崎:やまざき/やまさき 森:もり 池田:いけだ 橋本:はしもと 阿部:あべ 石川:いしかわ 山下:やました 中島:なかじま/なかしま 石井:いしい 小川:おがわ 前田:まえだ 岡田:おかだ 長谷川:はせがわ 藤田:ふじた 後藤:ごとう 近藤:こんどう 村上:むらかみ 遠藤:えんどう 青木:あおき 坂本:さかもと 福田:ふくだ 太田:おおた 西村:にしむら 藤井:ふじい 金子:かねこ 岡本:おかもと 藤原:ふじわら 中野:なかの 三浦:みうら 原田:はらだ 中川:なかがわ 松田:まつだ 竹内:たけうち 小野:おの 田村:たむら 中山:なかやま 和田:わだ 石田:いしだ 森田:もりた 上田:うえだ 原:はら 内田:うちだ 柴田:しばた 酒井:さかい 宮崎:みやざき 横山:よこやま 高木:たかぎ 安藤:あんどう 宮本:みやもと 大野:おおの 小島:こじま 谷口:たにぐち 今井:いまい 工藤:くどう 高田:たかだ 増田:ますだ 丸山:まるやま 杉山:すぎやま 村田:むらた 大塚:おおつか 新井:あらい 小山:こやま 平野:ひらの 藤本:ふじもと 河野:こうの/かわの 上野:うえの 野口:のぐち 武田:たけだ 松井:まつい 千葉:ちば 岩崎:いわさき 菅原:すがわら 木下:きのした 久保:くぼ 佐野:さの 野村:のむら 松尾:まつお 市川:いちかわ 菊地:きくち 菊池:きくち 杉本:すぎもと 古川:ふるかわ 大西:おおにし 島田:しまだ 水野:みずの 桜井:さくらい 高野:たかの 吉川:よしかわ 山内:やまうち 西田:にしだ 飯田:いいだ 菅野:かんの/すがの 西川:にしかわ 小松:こまつ 北村:きたむら 安田:やすだ 五十嵐:いがらし 川口:かわぐち 平田:ひらた 関:せき 中田:なかた/なかだ 久保田:くぼた 服部:はっとり 東:ひがし/あずま 岩田:いわた 土屋:つちや 川崎:かわさき 福島:ふくしま 本田:ほんだ 辻:つじ 樋口:ひぐち 秋山:あきやま 田口:たぐち 永井:ながい 山中:やまなか 中西:なかにし 吉村:よしむら 川上:かわかみ 大橋:おおはし 石原:いしはら 松岡:まつおか 浅野:あさの 荒木:あらき 大久保:おおくぼ 熊谷:くまがい 野田:のだ 小池:こいけ 田辺:たなべ 永田:ながた 松下:まつした 宮田:みやた 大谷:おおたに 内藤:ないとう 小澤:おざわ 小沢:おざわ 黒田:くろだ 堀:ほり 星野:ほしの 望月:もちづき 岡:おか 南:みなみ 片山:かたやま 小田:おだ 吉岡:よしおか 上原:うえはら 森本:もりもと 藤沢:ふじさわ 広瀬:ひろせ 北川:きたがわ 宮下:みやした 早川:はやかわ 青山:あおやま 小西:こにし 大川:おおかわ 西山:にしやま 田代:たしろ 太郎:たろう 花子:はなこ 健太:けんた 翔太:しょうた 大輔:だいすけ 拓也:たくや 直樹:なおき 健:けん 誠:まこと 浩:ひろし 隆:たかし 学:まなぶ 翔:しょう 蓮:れん 陽翔:はると 悠真:ゆうま 湊:みなと 美咲:みさき 陽菜:ひな 結衣:ゆい 愛:あい 美穂:みほ 由美:ゆみ 恵:めぐみ 舞:まい 彩:あや 優子:ゆうこ 裕子:ゆうこ 陽子:ようこ 明美:あけみ 真由美:まゆみ 智子:ともこ 直子:なおこ 京子:きょうこ 久美子:くみこ 達也:たつや 和也:かずや 健一:けんいち 一郎:いちろう 次郎:じろう 亮:りょう 涼:りょう 剛:つよし 悟:さとる 博:ひろし 麻衣:まい 千尋:ちひろ 葵:あおい 翼:つばさ 大樹:だいき 雄太:ゆうた 優太:ゆうた 拓海:たくみ 海斗:かいと 美香:みか 沙織:さおり 香織:かおり 真一:しんいち 浩二:こうじ 修:おさむ`;
+const NAMES = {};
+NAME_DATA.trim().split(/\s+/).forEach(x => { const [k, v] = x.split(':'); NAMES[k] = v.split('/'); });
+const NAME_RE = (() => {
+  const ks = Object.keys(NAMES).sort((a, b) => [...b].length - [...a].length);
+  const multi = ks.filter(k => [...k].length > 1).join('|'), single = ks.filter(k => [...k].length === 1).join('');
+  // 1文字の名前（林・森など）は、前後に漢字がないときだけ名前として読む（「森林」「東京」を誤読しない）
+  return new RegExp(`${multi}|(?<!\\p{Script=Han})[${single}](?!\\p{Script=Han})`, 'gu');
+})();
+const kata2hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+// 比較用：全角半角・大文字小文字・カタカナ/ひらがな・記号や空白の違いをなくす
+const nfold = s => kata2hira((s || '').normalize('NFKC').toLowerCase()).replace(/[\s・·.\-_'’,()（）「」『』【】\[\]"“”]/g, '');
+const withReadings = (h, alt = 0) => h.replace(NAME_RE, k => { const r = NAMES[k]; return r[Math.min(alt, r.length - 1)]; });
+const ROMA = (() => {
+  const K = 'あいうえおかきくけこがぎぐげごさしすせそざじずぜぞたちつてとだぢづでどなにぬねのはひふへほばびぶべぼぱぴぷぺぽまみむめもやゆよらりるれろわゐゑをんゔ';
+  const V = 'a i u e o ka ki ku ke ko ga gi gu ge go sa shi su se so za ji zu ze zo ta chi tsu te to da ji zu de do na ni nu ne no ha hi fu he ho ba bi bu be bo pa pi pu pe po ma mi mu me mo ya yu yo ra ri ru re ro wa i e o n vu'.split(' ');
+  const m = {}; [...K].forEach((c, i) => { m[c] = V[i]; });
+  Object.assign(m, { ぁ: 'a', ぃ: 'i', ぅ: 'u', ぇ: 'e', ぉ: 'o', ゃ: 'ya', ゅ: 'yu', ょ: 'yo', ゎ: 'wa' });
+  return m;
+})();
+function kanaToRoma(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], n = s[i + 1];
+    if (c === 'っ') { const nx = ROMA[n]; if (nx) out += nx[0] === 'c' ? 't' : nx[0]; continue; }
+    if (c === 'ー') { const v = out.match(/[aiueo]$/); if (v) out += v[0]; continue; }
+    const b = ROMA[c];
+    if (!b) { out += c; continue; }
+    if (n && 'ゃゅょ'.includes(n) && b.length > 1) { out += (/^(shi|chi|ji)$/.test(b) ? b.slice(0, -1) : b.slice(0, -1) + 'y') + ROMA[n][1]; i++; continue; }
+    if (n && 'ぁぃぅぇぉ'.includes(n) && b.length > 1) { out += b.replace(/[aiueo]$/, '') + ROMA[n]; i++; continue; }
+    out += b;
+  }
+  return out;
+}
+// ローマ字の書き方の違い（shi/si, tsu/tu, ou/o, oh/o, l/r, v/b…）をそろえる
+const canonRoma = r => r.replace(/sh/g, 's').replace(/ch/g, 't').replace(/ts/g, 't').replace(/j/g, 'z').replace(/f/g, 'h').replace(/l/g, 'r').replace(/v/g, 'b')
+  .replace(/([aiueo])h(?![aiueo])/g, '$1').replace(/ou/g, 'o').replace(/([aiueo])\1+/g, '$1').replace(/m(?=[bp])/g, 'n');
+const romaOf = h => canonRoma(kanaToRoma(h));
+function formsOf(text) {
+  const h = nfold(text), r0 = withReadings(h, 0), r1 = withReadings(h, 1);
+  return [...new Set([h, r0, r1, romaOf(r0), romaOf(r1)])];
+}
+// 同じ意味の言葉（日本語・英語）
+const SYN = [
+  ['会議', 'ミーティング', 'meeting', 'mtg', '打ち合わせ', '打合せ', '打ち合せ', 'sync', 'かいぎ', 'うちあわせ'],
+  ['ランチ', 'lunch', '昼食', '昼ごはん', '昼ご飯', 'お昼', 'ちゅうしょく', 'ひるごはん'],
+  ['ディナー', 'dinner', '夕食', '晩ごはん', '晩ご飯', '夜ごはん', '夜ご飯', 'ゆうしょく', 'ばんごはん'],
+  ['朝食', 'breakfast', '朝ごはん', '朝ご飯', 'ちょうしょく', 'あさごはん'],
+  ['飲み会', '飲み', 'drinks', '呑み', 'のみかい'],
+  ['歯医者', '歯科', 'dentist', 'はいしゃ'],
+  ['病院', 'クリニック', 'clinic', 'hospital', '通院', '診察', 'びょういん'],
+  ['誕生日', 'birthday', 'bday', 'バースデー', 'たんじょうび'],
+  ['面接', 'interview', 'インタビュー', 'めんせつ'],
+  ['電話', 'call', '通話', 'でんわ'],
+  ['飛行機', 'フライト', 'flight', 'ひこうき'],
+  ['ジム', 'gym', 'トレーニング', 'workout'],
+  ['レッスン', 'lesson', '授業', '講義', 'じゅぎょう'],
+  ['締め切り', '締切', '〆切', 'deadline', '期限', 'しめきり'],
+  ['出張', 'business trip', 'しゅっちょう'],
+  ['美容院', '美容室', 'ヘアサロン', 'salon', 'haircut', 'びよういん'],
+  ['旅行', 'trip', 'travel', 'りょこう'],
+  ['映画', 'movie', 'film', 'えいが'],
+  ['休み', '休暇', '有給', 'vacation', 'holiday', 'day off', 'pto', 'やすみ'],
+  ['結婚式', 'wedding', 'けっこんしき'],
+].map(g => g.map(nfold));
+function termVariants(term) {
+  const h0 = nfold(term);
+  const base = new Set([h0]);
+  for (const g of SYN) if (g.includes(h0)) g.forEach(x => base.add(x));
+  const out = new Set();
+  for (const b of base) {
+    out.add(b);
+    for (const alt of [0, 1]) { const r = withReadings(b, alt); out.add(r); const ro = romaOf(r); if (ro.length >= 3) out.add(ro); }
+  }
+  return [...out].filter(v => v && !/^[ぁ-ゟ]$/.test(v));
+}
+function evMatch(ev, vars) { const f = ev._f || (ev._f = formsOf(ev.text || ev.title)); return vars.some(v => f.some(x => x.includes(v))); }
+// 誤字の近さ（隣どうしの入れ替えも1文字分として数える）
+function editDist(a, b, max) {
+  a = [...a]; b = [...b];
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    let rowMin = Infinity;
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      rowMin = Math.min(rowMin, d[i][j]);
+    }
+    if (rowMin > max) return max + 1;
+  }
+  return d[a.length][b.length];
+}
+const fuzzyLimit = (n, latin) => latin ? (n < 4 ? 0 : n <= 6 ? 1 : 2) : (n < 2 ? 0 : n <= 4 ? 1 : 2);
+// 一致する予定がない言葉について「これですか？」の候補を、予定に出てくる言葉から探す
+function fuzzySuggest(term, evs) {
+  const th = nfold(term), tr = romaOf(withReadings(th, 0));
+  const tHan = /\p{Script=Han}/u.test(th), L = [...th].length, isLat = s => /^[a-z0-9']+$/.test(s);
+  const toks = new Map();
+  const add = (surf, ev) => { if ([...surf].length < 2) return; let x = toks.get(surf); if (!x) toks.set(surf, x = { surf, evs: new Set() }); x.evs.add(ev); };
+  for (const ev of evs) {
+    const txt = (ev.text || ev.title || '').normalize('NFKC');
+    for (const m of txt.matchAll(/[\p{Script=Han}々〆ヶ]+|[\p{Script=Katakana}ー]+|\p{Script=Hiragana}+|[A-Za-z][A-Za-z0-9']*/gu)) {
+      let w = m[0];
+      if (/^\p{Script=Hiragana}+$/u.test(w)) { w = w.replace(/(さん|さま|くん|ちゃん|と|の|は|を|に|で|へ|も|が)+$/u, ''); if ([...w].length < 3) continue; }
+      add(w, ev);
+      if (/\p{Script=Han}/u.test(w)) {
+        for (const nm of w.matchAll(NAME_RE)) add(nm[0], ev);
+        const cs = [...w];
+        if (tHan && cs.length > L) for (let i = 0; i + L <= cs.length; i++) add(cs.slice(i, i + L).join(''), ev);
+      }
+    }
+  }
+  const out = [];
+  for (const x of toks.values()) {
+    const kh = nfold(x.surf), kr = romaOf(withReadings(kh, 0));
+    let best = Infinity;
+    const lim1 = fuzzyLimit(Math.max([...th].length, [...kh].length), isLat(th) && isLat(kh));
+    if (lim1) { const d = editDist(th, kh, lim1); if (d <= lim1) best = Math.min(best, d); }
+    if (isLat(tr) && isLat(kr)) { const lim2 = fuzzyLimit(Math.max(tr.length, kr.length), true); if (lim2) { const d = editDist(tr, kr, lim2); if (d <= lim2) best = Math.min(best, d); } }
+    if (best > 0 && best < Infinity) out.push({ surf: x.surf, d: best, n: x.evs.size, key: kr });
+  }
+  out.sort((a, b) => a.d - b.d || b.n - a.n || a.surf.length - b.surf.length);
+  const seen = new Set(), res = [];
+  for (const x of out) { if (seen.has(x.key)) continue; seen.add(x.key); res.push(x); if (res.length >= 5) break; }
+  return res;
+}
+/* キーワードの取り出し：「田中さんと会う予定」→「田中」、「田中さんと佐藤さん」→「田中」「佐藤」 */
+function keywordTerms(q) {
+  const HIRA = '\\u3041-\\u309f';
+  let s = q.normalize('NFKC')
+    .replace(/[?？。!！「」『』"“”]/g, ' ')
+    .replace(/(と会う|と会える|に会う|と話す|とのミーティング|との打ち合わせ|との|の予定|予定|約束|はいつ|っていつ|いつ|何時|って|を探して|探して|教えて)/g, ' ')
+    .replace(/(さん|さま|様|くん|君|ちゃん|氏|先生)/g, '|')
+    .replace(/\b(with|the|an?|my|when|is|are|was|next|appointment|event|events|schedule|find|show|me|and|or)\b/gi, '|')
+    .replace(new RegExp(`(?<=[^${HIRA}\\s|])[とや](?=[^${HIRA}\\s|])`, 'g'), '|');
+  const parts = s.split(/[\s|、,，/／&＆・]+|および|または/).map(w => w
+    .replace(new RegExp(`^(と|の|は|を|に|で|も|や)+(?=[^${HIRA}])`), '')
+    .replace(new RegExp(`(?<=[^${HIRA}])(と|の|は|を|に|で|も|や|が)+$`), '')).filter(Boolean);
+  const uniq = [...new Map(parts.map(p => [nfold(p), p])).values()];
+  return uniq.length ? uniq : [q.trim()];
+}
+async function runCalSearch() {
+  const q = $('#calQuery').value.trim();
+  if (!q) { R.search = null; renderCalendar(); return; }
+  if (!hasCal()) { setCalStatus(t('searchNeedSrc'), true); return; }
+  const terms = keywordTerms(q);
+  R.search = { q, terms, loading: true, all: [], some: [], sugg: [] };
+  renderCalendar();
+  try {
+    const { start } = calWindow(), end = start.plus({ days: 365 });
+    const evs = await allEventsFor(start, end);
+    const vars = terms.map(termVariants);
+    const all = [], some = [], hits = terms.map(() => 0);
+    for (const ev of evs) {
+      const m = vars.map(v => evMatch(ev, v));
+      m.forEach((x, i) => { if (x) hits[i]++; });
+      const tags = terms.filter((_, i) => m[i]);
+      if (!tags.length) continue;
+      (tags.length === terms.length ? all : some).push({ ...ev, tags });
+    }
+    R.search.all = all.slice(0, 150); R.search.some = some.slice(0, 150);
+    R.search.sugg = terms.map((tm, i) => hits[i] ? null : { term: tm, list: fuzzySuggest(tm, evs) }).filter(x => x && x.list.length);
+  } catch (e) { setCalStatus(t('gError') + e.message, true); }
+  R.search.loading = false;
+  renderCalendar();
+}
+function evListHTML(evs, base, showTags) {
+  const groups = new Map();
+  const w0 = calWindow().start;
+  evs.forEach((ev, j) => {
+    const s = ev.start.setZone(S.home.tz);
+    const k = s < w0 ? w0.toISODate() : s.toISODate();
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push([ev, base + j]);
+  });
+  const showCal = calCount() > 1;
+  return [...groups.entries()].map(([k, list]) => `<div class="day-group"><h3>${esc(fmtDateLong(DateTime.fromISO(k, { zone: S.home.tz })))}</h3>${list.map(([ev, i]) => {
+    const hs = ev.start.setZone(S.home.tz), he = ev.end.setZone(S.home.tz);
+    const time = ev.allDay ? t('allDay') : `${fmtTime(hs)}–${he.toISODate() === hs.toISODate() ? fmtTime(he) : fmtDateShort(he) + ' ' + fmtTime(he)}`;
+    const conv = ev.allDay ? '' : S.places.map(p => {
+      const s = ev.start.setZone(p.tz), e = ev.end.setZone(p.tz);
+      const warn = ['late', 'early'].includes(period(s.hour)) || ['late', 'early'].includes(period(e.minus({ minutes: 1 }).hour));
+      return `<span class="${warn ? 'warn' : ''}">${flagOf(p.tz)} ${esc(placeName(p))} ${esc(fmtDateShort(s))} ${esc(fmtTime(s))}–${esc(e.toISODate() === s.toISODate() ? fmtTime(e) : fmtDateShort(e) + ' ' + fmtTime(e))}</span>`;
+    }).join('');
+    const tags = showTags && ev.tags ? ev.tags.map(x => `<span class="ev-tag">${esc(x)}</span>`).join('') : '';
+    return `<button class="event" data-ev="${i}" style="${ev.color ? `--evc:${esc(ev.color)}` : ''}"><div class="ev-main"><span class="ev-time">${esc(time)}</span><span class="ev-title">${esc(ev.title)}</span>${tags}${showCal && ev.cal ? `<span class="ev-cal">${esc(ev.cal)}</span>` : ''}</div>${conv ? `<div class="ev-conv">${conv}</div>` : ''}</button>`;
+  }).join('')}</div>`).join('');
+}
+function renderAccount() {
+  const n = calCount();
+  $('#profileBtn').classList.toggle('linked', n > 0);
+  $('#acctStatus').textContent = n ? t('linkedN', n) : t('notLinked');
+  $('#openLink').hidden = n > 0;
+}
+function renderSources() {
+  const el = $('#calSources');
+  const chips = [];
+  if (R.token) chips.push(`<span class="src-chip" style="--evc:#4285f4">🟦 Google${R.gCals ? ` <small>${esc(t('calsN', R.gCals.length))}</small>` : ''}</span>`);
+  R.sources.forEach(s => chips.push(`<span class="src-chip" style="--evc:${esc(s.color)}" title="${esc(s.url || s.file || '')}">${esc(srcLabel(s))}${s.url ? ' 🔗' : ''}<button class="x" data-rmsrc="${esc(s.id)}" aria-label="${esc(t('remove'))}">✕</button></span>`));
+  el.innerHTML = chips.join(''); el.hidden = !chips.length;
+  renderAccount();
+}
+function renderCalendar() {
+  renderSources();
+  $('#calSearchForm').hidden = !hasCal();
+  const list = $('#calList');
+  $('#gRefresh').hidden = !R.token && !R.sources.some(s => s.url); $('#gDisconnect').hidden = !R.token;
+  const sr = R.search;
+  const bulkBtn = n => n ? `<button class="btn sm" id="bulkLoad">${esc(t('bulkLoad', Math.min(n, 30)))}</button>` : '';
+  if (sr) {
+    const k = sr.terms.join('・');
+    const total = sr.all.length + sr.some.length;
+    R.shown = [...sr.all, ...sr.some];
+    let html = `<div class="row search-head"><strong>${esc(sr.loading ? t('searching') : total ? t('searchTitle', k, total) : t('searchNone', k))}</strong><button class="btn ghost sm" id="searchBack">${esc(t('searchBack'))}</button>${sr.loading ? '' : bulkBtn(total)}</div>`;
+    for (const sg of sr.sugg) html += `<div class="suggest">🤔 ${esc(t('didYouMean', sg.term))}<div class="chips">${sg.list.map(x => `<button class="chip" data-sug-from="${esc(sg.term)}" data-sug-to="${esc(x.surf)}">${esc(x.surf)} <small class="muted">${esc(t('nHits', x.n))}</small></button>`).join('')}</div></div>`;
+    if (!sr.loading) {
+      const multi = sr.terms.length > 1;
+      if (multi && sr.all.length) html += `<h4 class="sec-h">${esc(t('allMatch'))}</h4>`;
+      html += evListHTML(sr.all, 0, multi);
+      if (sr.some.length) html += `<h4 class="sec-h">${esc(t('someMatch'))}</h4>` + evListHTML(sr.some, sr.all.length, true);
+    }
+    list.innerHTML = html; return;
+  }
+  R.shown = R.events;
+  if (!hasCal()) { list.innerHTML = `<div class="empty">${esc(t('calHint'))}</div>`; return; }
+  if (!R.events.length) { list.innerHTML = `<div class="empty">${esc(t('calEmpty'))}</div>`; return; }
+  list.innerHTML = `<div class="row search-head"><span></span>${bulkBtn(R.events.length)}</div>` + evListHTML(R.events, 0, false);
+}
+// 複数の予定をまとめて変換エリアへ（日時の早い順）
+function loadEventsToConverter(evs) {
+  const list = evs.slice(0, 30).map(ev => ({ s: ev.start.setZone(S.home.tz), e: ev.end > ev.start ? ev.end.setZone(S.home.tz) : null, title: ev.title, allDay: ev.allDay })).sort((a, b) => a.s - b.s);
+  if (!list.length) return;
+  R.sourceSel = 'home'; renderSourceSel();
+  R.mode = 'events'; R.evList = list; R.manual = null; R.parsed = null;
+  $('#msg').value = ''; syncDTNow();
+  renderHighlight(); renderResults(); toast(t('bulkLoaded', list.length));
+  showTab('convert'); $('#resultSec').open = true;
+}
+function setupCalendar() {
+  $('#clientId').value = S.clientId; $('#clientId').placeholder = DEFAULT_CLIENT_ID;
+  $('#saveClientId').onclick = () => { S.clientId = $('#clientId').value.trim(); save(); toast(t('saved')); };
+  $('#howtoBtn').onclick = () => $('#helpDlg').showModal();
+  $('#gConnect').onclick = connectGoogle;
+  $('#gRefresh').onclick = async () => {
+    try { if (R.token) await loadGoogleEvents(); } catch (e) { setCalStatus(t('gError') + e.message, true); }
+    if (R.sources.some(s => s.url)) refreshUrlSources();
+  };
+  $('#gDisconnect').onclick = () => {
+    try { window.google?.accounts?.oauth2?.revoke(R.token, () => {}); } catch {}
+    R.token = null; R.gCals = null; R.gEvents = []; R.gYear = null; rebuildEvents(); setCalStatus('');
+    if (R.search) runCalSearch(); else renderCalendar();
+  };
+  $('#icsFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await addIcsFiles(fs); };
+  const sec = $('#calSec');
+  sec.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); sec.classList.add('dropping'); } });
+  sec.addEventListener('dragleave', e => { if (!sec.contains(e.relatedTarget)) sec.classList.remove('dropping'); });
+  sec.addEventListener('drop', e => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); sec.classList.remove('dropping'); addIcsFiles([...e.dataTransfer.files]); });
+  $('#icsUrlForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const u = $('#icsUrl').value.trim(); if (!u) return;
+    setCalStatus(t('loading'));
+    try {
+      const r = await fetchIcsUrl(u);
+      const src = addIcsSource(r.text, new URL(r.url).hostname, r.url);
+      $('#icsUrl').value = '';
+      afterSourcesChanged(() => t('urlAdded', src.name));
+    } catch (err) { setCalStatus(t('urlError', err.message), true); }
+  });
+  $('#calSources').addEventListener('click', e => {
+    const b = e.target.closest('[data-rmsrc]'); if (!b) return;
+    R.sources = R.sources.filter(s => s.id !== b.dataset.rmsrc);
+    afterSourcesChanged(null);
+  });
+  $('#calSearchForm').addEventListener('submit', e => { e.preventDefault(); runCalSearch(); });
+  $('#calQuery').addEventListener('search', () => { if (!$('#calQuery').value) { R.search = null; renderCalendar(); } });
+  $('#calList').addEventListener('click', e => {
+    if (e.target.closest('#searchBack')) { R.search = null; $('#calQuery').value = ''; renderCalendar(); return; }
+    if (e.target.closest('#bulkLoad')) { loadEventsToConverter(R.shown); return; }
+    const sg = e.target.closest('[data-sug-to]');
+    if (sg) {
+      const qn = $('#calQuery').value.normalize('NFKC'), from = sg.dataset.sugFrom, to = sg.dataset.sugTo;
+      $('#calQuery').value = qn.includes(from) ? qn.replace(from, to) : to;
+      runCalSearch(); return;
+    }
+    const b = e.target.closest('[data-ev]'); if (!b) return;
+    const ev = R.shown[+b.dataset.ev];
+    R.sourceSel = 'home'; renderSourceSel();
+    const s = ev.start.setZone(S.home.tz);
+    R.mode = 'manual'; R.evList = null; R.manual = { wall: s.toFormat("yyyy-LL-dd'T'HH:mm"), durMs: ev.end - ev.start, title: ev.title };
+    $('#msg').value = ''; R.parsed = null; fillDT(DateTime.fromISO(R.manual.wall));
+    renderHighlight(); renderResults(); toast(t('setFromEvent'));
+    showTab('convert'); $('#resultSec').open = true;
+  });
+  rebuildEvents();
+  if (R.sources.some(s => s.url)) refreshUrlSources(true);
+}
+// このサイト用の Google OAuth クライアント ID（秘密情報ではない）。設定で別の ID に変えることもできる
+const DEFAULT_CLIENT_ID = '233699185561-as01kdpv9vas411duv9hkbivf6j1fss6.apps.googleusercontent.com';
+function loadGis() {
+  return new Promise((res, rej) => {
+    if (window.google?.accounts?.oauth2) return res();
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = () => res(); sc.onerror = () => rej(new Error('Google Identity Services を読み込めませんでした'));
+    document.head.appendChild(sc);
+  });
+}
+async function connectGoogle() {
+  const cid = ($('#clientId').value || S.clientId || DEFAULT_CLIENT_ID).trim();
+  if (!cid) { $('#calSettings').open = true; $('#clientId').focus(); setCalStatus(t('needClientId'), true); return; }
+  if (cid !== DEFAULT_CLIENT_ID && cid !== S.clientId) { S.clientId = cid; save(); }
+  if (!window.isSecureContext) { setCalStatus(t('needHttps'), true); return; }
+  try {
+    setCalStatus(t('loading'));
+    await loadGis();
+    R.tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: cid,
+      scope: 'https://www.googleapis.com/auth/calendar.readonly',
+      callback: resp => {
+        if (resp.error) { setCalStatus(t('gError') + (resp.error_description || resp.error), true); return; }
+        R.token = resp.access_token;
+        loadGoogleEvents().catch(e => setCalStatus(t('gError') + e.message, true));
+      },
+      error_callback: err => setCalStatus(t('gError') + (err?.message || err?.type || 'popup'), true),
+    });
+    R.tokenClient.requestAccessToken({ prompt: '' });
+  } catch (e) { setCalStatus(t('gError') + e.message, true); }
+}
+async function gFetch(url) {
+  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + R.token } });
+  if (r.status === 401) { R.token = null; R.gEvents = []; R.gYear = null; rebuildEvents(); renderCalendar(); throw new Error('401（認証の有効期限切れ。もう一度連携してください）'); }
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error?.message || ''; } catch {} throw new Error(`${r.status} ${m}`); }
+  return r.json();
+}
+async function googleCalendars() {
+  if (R.gCals) return R.gCals;
+  const list = await gFetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=100');
+  return (R.gCals = (list.items || []).filter(c => c.selected || c.primary));
+}
+// 指定期間の予定を取得（表示中のカレンダーすべて）
+async function fetchGoogleEvents(start, end, q = null, max = 250) {
+  const cals = await googleCalendars();
+  const out = [];
+  for (const c of cals) {
+    let pageToken = '';
+    do {
+      const p = new URLSearchParams({ timeMin: start.toUTC().toISO(), timeMax: end.toUTC().toISO(), singleEvents: 'true', orderBy: 'startTime', maxResults: String(Math.min(max, 2500)) });
+      if (q) p.set('q', q);
+      if (pageToken) p.set('pageToken', pageToken);
+      const data = await gFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?${p}`);
+      for (const e of data.items || []) {
+        if (e.status === 'cancelled' || !e.start) continue;
+        const allDay = !!e.start.date;
+        const st = allDay ? DateTime.fromISO(e.start.date, { zone: S.home.tz }) : DateTime.fromISO(e.start.dateTime, { setZone: true });
+        const en = allDay ? DateTime.fromISO(e.end.date, { zone: S.home.tz }) : DateTime.fromISO(e.end.dateTime, { setZone: true });
+        const people = (e.attendees || []).map(a => `${a.displayName || ''} ${a.email || ''}`).join(' ');
+        out.push({ title: e.summary || t('untitled'), start: st, end: en, allDay, cal: `🟦 ${c.summaryOverride || c.summary}`, color: c.backgroundColor,
+          text: [e.summary, e.description, e.location, people].filter(Boolean).join(' ') });
+      }
+      pageToken = max > 250 ? data.nextPageToken : '';
+    } while (pageToken && out.length < 10000);
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+async function loadGoogleEvents() {
+  setCalStatus(t('loading'));
+  R.gCals = null; R.gYear = null;
+  const { start, end } = calWindow();
+  R.gEvents = await fetchGoogleEvents(start, end);
+  rebuildEvents();
+  setCalStatus(t('gLoaded', R.gEvents.length));
+  if ($('#settingsDlg').open) $('#settingsDlg').close();
+  showTab('cal'); $('#calSec').open = true;
+  renderCalendar();
+  if ($('#calQuery').value.trim()) runCalSearch();
+}
+/* .ics パーサ（繰り返し: DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, EXDATE に対応） */
+function parseICS(text, W0 = calWindow().start, W1 = calWindow().end) {
+  const unesc = v => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+  const lines = text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  const events = []; let cur = null, depth = 0;
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') { cur = { exdates: [] }; depth = 0; continue; }
+    if (!cur) continue;
+    if (line.startsWith('BEGIN:')) { depth++; continue; }
+    if (line.startsWith('END:') && depth > 0) { depth--; continue; }
+    if (line === 'END:VEVENT') { events.push(cur); cur = null; continue; }
+    if (depth > 0) continue;
+    const ci = line.search(/:(?=(?:[^"]*"[^"]*")*[^"]*$)/); if (ci < 0) continue;
+    const left = line.slice(0, ci), value = line.slice(ci + 1);
+    const [name, ...ps] = left.split(';');
+    const params = Object.fromEntries(ps.map(p => { const [k, v = ''] = p.split('='); return [k.toUpperCase(), v.replace(/^"|"$/g, '')]; }));
+    const N = name.toUpperCase();
+    if (N === 'SUMMARY') cur.summary = unesc(value);
+    else if (N === 'DESCRIPTION') cur.desc = unesc(value);
+    else if (N === 'LOCATION') cur.loc = unesc(value);
+    else if (N === 'ATTENDEE' || N === 'ORGANIZER') (cur.people ||= []).push(`${params.CN || ''} ${value.replace(/^mailto:/i, '')}`);
+    else if (N === 'DTSTART') cur.dtstart = { value, params };
+    else if (N === 'DTEND') cur.dtend = { value, params };
+    else if (N === 'DURATION') cur.duration = value;
+    else if (N === 'RRULE') cur.rrule = value;
+    else if (N === 'EXDATE') value.split(',').forEach(v => cur.exdates.push({ value: v, params }));
+    else if (N === 'RECURRENCE-ID') cur.recurrenceId = { value, params };
+    else if (N === 'UID') cur.uid = value;
+    else if (N === 'STATUS') cur.status = value;
+  }
+  const home = S.home.tz;
+  const pdt = p => {
+    if (!p) return null;
+    const v = p.value.trim();
+    if (p.params.VALUE === 'DATE' || /^\d{8}$/.test(v)) return { dt: DateTime.fromFormat(v.slice(0, 8), 'yyyyLLdd', { zone: home }), allDay: true };
+    const m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/); if (!m) return null;
+    const zone = m[7] ? 'UTC' : (p.params.TZID && isValidZone(p.params.TZID) ? p.params.TZID : home);
+    return { dt: DateTime.fromObject({ year: +m[1], month: +m[2], day: +m[3], hour: +m[4], minute: +m[5], second: +(m[6] || 0) }, { zone }), allDay: false };
+  };
+  const parseDur = d => { const m = d?.match(/^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/); if (!m) return null; return ((+(m[2] || 0) * 7 + +(m[3] || 0)) * 86400 + +(m[4] || 0) * 3600 + +(m[5] || 0) * 60 + +(m[6] || 0)) * 1000; };
+  const overrides = new Set();
+  for (const e of events) if (e.recurrenceId && e.uid) { const r = pdt(e.recurrenceId); if (r) overrides.add(e.uid + '|' + r.dt.toMillis()); }
+  const out = [];
+  for (const e of events) {
+    if (e.status === 'CANCELLED' && !e.recurrenceId) continue;
+    const s = pdt(e.dtstart); if (!s || !s.dt.isValid) continue;
+    const en = pdt(e.dtend);
+    const durMs = en && en.dt.isValid ? en.dt - s.dt : (parseDur(e.duration) ?? (s.allDay ? 864e5 : 0));
+    const ex = new Set(e.exdates.map(x => pdt(x)?.dt.toMillis()));
+    const push = st => {
+      const ms = st.toMillis();
+      if (ex.has(ms) || (e.rrule && e.uid && overrides.has(e.uid + '|' + ms))) return;
+      const enDt = st.plus({ milliseconds: durMs || 0 });
+      if (enDt > W0 && st < W1 && !(e.status === 'CANCELLED')) out.push({ title: e.summary || t('untitled'), start: st, end: durMs ? enDt : st, allDay: s.allDay, cal: '', color: null, text: [e.summary, e.desc, e.loc, ...(e.people || [])].filter(Boolean).join(' ') });
+    };
+    if (!e.rrule) { push(s.dt); continue; }
+    for (const st of expandRRule(s.dt, e.rrule, W1)) push(st);
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+function expandRRule(dtstart, rrule, winEnd) {
+  const P = Object.fromEntries(rrule.split(';').map(x => x.split('=')).map(([k, v]) => [k.toUpperCase(), v]));
+  const freq = P.FREQ, interval = Math.max(1, +P.INTERVAL || 1), count = P.COUNT ? +P.COUNT : Infinity;
+  let until = null;
+  if (P.UNTIL) { const m = P.UNTIL.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/); if (m) until = DateTime.fromObject({ year: +m[1], month: +m[2], day: +m[3], hour: +(m[4] || 23), minute: +(m[5] || 59), second: +(m[6] || 59) }, { zone: m[7] ? 'UTC' : dtstart.zone }); }
+  const WDC = { MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6, SU: 7 };
+  const byday = P.BYDAY ? P.BYDAY.split(',').map(x => { const m = x.match(/^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$/); return m ? { n: m[1] ? +m[1] : null, wd: WDC[m[2]] } : null; }).filter(Boolean) : null;
+  const bymd = P.BYMONTHDAY ? P.BYMONTHDAY.split(',').map(Number) : null;
+  const at = d => DateTime.fromObject({ year: d.year, month: d.month, day: d.day, hour: dtstart.hour, minute: dtstart.minute, second: dtstart.second }, { zone: dtstart.zone });
+  const out = []; let n = 0;
+  for (let k = 0; k < 5000; k++) {
+    let cands = [];
+    if (freq === 'DAILY') cands = [at(dtstart.plus({ days: k * interval }))];
+    else if (freq === 'WEEKLY') { const ws = dtstart.startOf('week').plus({ weeks: k * interval }); cands = (byday ? byday.map(b => b.wd) : [dtstart.weekday]).sort().map(wd => at(ws.plus({ days: wd - 1 }))); }
+    else if (freq === 'MONTHLY') {
+      const mb = dtstart.startOf('month').plus({ months: k * interval });
+      if (byday) {
+        for (const b of byday) {
+          const days = []; for (let d = 1; d <= mb.daysInMonth; d++) { const x = mb.set({ day: d }); if (x.weekday === b.wd) days.push(x); }
+          if (b.n == null) cands.push(...days.map(at)); else { const x = b.n > 0 ? days[b.n - 1] : days[days.length + b.n]; if (x) cands.push(at(x)); }
+        }
+      } else for (const d of (bymd || [dtstart.day])) { const dd = d < 0 ? mb.daysInMonth + d + 1 : d; if (dd >= 1 && dd <= mb.daysInMonth) cands.push(at(mb.set({ day: dd }))); }
+      cands.sort((a, b) => a - b);
+    } else if (freq === 'YEARLY') { const y = dtstart.plus({ years: k * interval }); if (y.day === dtstart.day) cands = [at(y)]; }
+    else { cands = k === 0 ? [dtstart] : []; }
+    let stop = false;
+    for (const c of cands) {
+      if (c < dtstart) continue;
+      if ((until && c > until) || c > winEnd || n >= count) { stop = true; break; }
+      n++; out.push(c);
+    }
+    if (stop || (freq !== 'DAILY' && freq !== 'WEEKLY' && freq !== 'MONTHLY' && freq !== 'YEARLY')) break;
+  }
+  return out;
+}
+
+/* =========================================================
+ * その他 UI
+ * ========================================================= */
+let toastTimer = null;
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800); }
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); }
+  catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); }
+  const one = txt.replace(/\n+/g, ' / ');
+  toast(t('copied') + '：' + (one.length > 60 ? one.slice(0, 60) + '…' : one));
+}
+const EXAMPLES = ['明日の午後3時からどう？', '来週火曜 10am ET でお願いします', '11/28 19:00-20:30 JST', '日本時間で夜9時', 'ニューヨーク時間で朝8時', "Let's meet Friday at 9:30 PST", 'in 2 hours', '30分後', '明日 10:00 CST か 15:00 IST'];
+function applyI18n() {
+  document.documentElement.lang = S.lang;
+  $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $$('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); }); // アプリ内の固定文言のみ
+  $$('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.title = t('title');
+  $('#langBtn').textContent = S.lang === 'ja' ? '日本語' : 'English';
+  $('#fmtBtn').textContent = S.h12 ? '12h' : '24h';
+  $('#fmtBtn').title = S.h12 ? '12時間表示 → 24時間表示に切替' : '24時間表示 → 12時間表示に切替';
+  const th = { auto: ['🖥️', 'themeAuto'], light: ['☀️', 'themeLight'], dark: ['🌙', 'themeDark'] }[S.theme];
+  $('#themeBtn').textContent = th[0] + ' ' + t(th[1]); $('#themeBtn').title = t(th[1]);
+  $('#pageTitle').textContent = t({ convert: 'tabConvert', cal: 'tabCal', now: 'tabNow' }[S.tab] || 'tabConvert');
+  document.documentElement.dataset.theme = S.theme;
+  $('#exampleChips').innerHTML = EXAMPLES.map(x => `<button class="chip" data-ex="${esc(x)}">${esc(x)}</button>`).join('');
+}
+// 下のタブで「変換」「予定」「今」を切り替える
+function showTab(name, init = false) {
+  if (!['convert', 'cal', 'now'].includes(name)) name = 'convert';
+  S.tab = name; if (!init) save();
+  $('#pageConvert').hidden = name !== 'convert'; $('#pageCal').hidden = name !== 'cal'; $('#pageNow').hidden = name !== 'now';
+  $$('.tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+  $('#pageTitle').textContent = t({ convert: 'tabConvert', cal: 'tabCal', now: 'tabNow' }[name]);
+  if (!init) window.scrollTo({ top: 0 });
+}
+function rerenderAll() { applyI18n(); renderPlaces(); renderSourceSel(); if (R.mode === 'text') onText(); else { renderHighlight(); renderResults(); } renderCalendar(); renderNow(); }
+function setup() {
+  applyI18n(); setupPlaces(); renderPlaces(); renderSourceSel(); setupSpeech(); setupCalendar(); renderCalendar();
+  const msg = $('#msg');
+  msg.addEventListener('input', onText);
+  msg.addEventListener('scroll', syncScroll);
+  new ResizeObserver(syncScroll).observe(msg);
+  $('#clearBtn').onclick = backToNow;
+  $('#nowBtn').onclick = backToNow;
+  $('#exampleBtn').onclick = () => { $('#exampleChips').hidden = !$('#exampleChips').hidden; };
+  $('#exampleChips').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) setText(b.dataset.ex); });
+  $('#sourceSel').onchange = e => { R.sourceSel = e.target.value; syncDTNow(); if (R.mode === 'text') onText(); else renderResults(); };
+  const onDT = e => {
+    if (e.target.id === 'dtY' || e.target.id === 'dtM') fillDays();
+    { const d = dtFromFields(); $('#dtRangeLab').textContent = fmtTime(d); $('#dtRange').value = Math.round((d.hour * 60 + d.minute) / 15) * 15; }
+    R.mode = 'manual'; R.evList = null; R.manual = { wall: readDT(), durMs: null }; $('#msg').value = ''; R.parsed = null;
+    renderHighlight(); renderResults();
+  };
+  ['#dtM', '#dtD', '#dtY'].forEach(id => $(id).addEventListener('change', onDT));
+  $('#dtT').addEventListener('change', onDT);
+  // 手で日時を変えたら結果を出す
+  const applyDT = dt => {
+    fillDT(dt);
+    R.mode = 'manual'; R.evList = null; R.manual = { wall: dt.toFormat("yyyy-LL-dd'T'HH:mm"), durMs: null }; $('#msg').value = ''; R.parsed = null;
+    renderHighlight(); renderResults();
+  };
+  // スライダーを動かすと全部の場所の時刻が一緒に動く
+  $('#dtRange').addEventListener('input', e => { const m = +e.target.value; applyDT(dtFromFields().set({ hour: Math.floor(m / 60), minute: m % 60 })); });
+  $$('[data-dd]').forEach(b => { b.onclick = () => applyDT(dtFromFields().plus({ days: +b.dataset.dd })); });
+  $$('[data-dh]').forEach(b => { b.onclick = () => applyDT(dtFromFields().plus({ hours: +b.dataset.dh })); });
+  syncDTNow();
+  $('#speechLang').onchange = e => { S.speechLang = e.target.value; save(); };
+  $('#results').addEventListener('change', e => {
+    const sel = e.target.closest('select[data-abbr]'); if (!sel) return;
+    S.overrides[sel.dataset.abbr] = sel.value; save(); onText();
+  });
+  $('#results').addEventListener('click', e => {
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    if (R.mode === 'events') { const x = R.evList?.[+b.dataset.copy]; if (x) copyText(copyEntry(x, b.dataset.lang)); return; }
+    const r = R.parsed?.results[+b.dataset.copy]; if (r) copyText(copyLine(r.start, r.end, b.dataset.lang));
+  });
+  $$('[data-copyall]').forEach(b => { b.onclick = () => copyText(currentEntries().map(x => copyEntry(x, b.dataset.copyall)).join('\n\n')); });
+  $('#fmtBtn').onclick = () => { S.h12 = !S.h12; save(); rerenderAll(); };
+  $('#langBtn').onclick = () => { S.lang = S.lang === 'ja' ? 'en' : 'ja'; save(); rerenderAll(); };
+  $('#themeBtn').onclick = () => { S.theme = { auto: 'light', light: 'dark', dark: 'auto' }[S.theme]; save(); applyI18n(); };
+  $('#helpBtn').onclick = () => $('#helpDlg').showModal();
+  $('#profileBtn').onclick = () => $('#settingsDlg').showModal();
+  $('#settingsClose').onclick = () => $('#settingsDlg').close();
+  $('#settingsDlg').addEventListener('click', e => { if (e.target === $('#settingsDlg')) $('#settingsDlg').close(); });
+  $$('.tab').forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
+  $('#openLink').onclick = () => $('#settingsDlg').showModal();
+  $('#searchFab').onclick = () => {
+    showTab('cal'); $('#calSec').open = true;
+    if (!$('#calSearchForm').hidden) $('#calQuery').focus();
+  };
+  showTab(S.tab || 'convert', true);
+  $('#helpClose').onclick = () => $('#helpDlg').close();
+  $('#helpDlg').addEventListener('click', e => { if (e.target === $('#helpDlg')) $('#helpDlg').close(); });
+  // リアルタイム更新
+  setInterval(renderNow, 1000);
+  setInterval(syncDTNow, 30000);
+  setInterval(() => { if (R.mode === 'text' && R.parsed?.results.some(r => r.kind === 'rel')) onText(); renderPlaces(); }, 60000);
+  for (const id of ['inputSec', 'resultSec', 'calSec', 'nowSec']) {
+    const d = $('#' + id); d.open = S.open?.[id] ?? true;
+    d.addEventListener('toggle', () => { S.open = { ...(S.open || {}), [id]: d.open }; save(); });
+  }
+  renderHighlight(); renderResults(); renderNow();
+  // iPhone のショートカット等から「#q=文章」で開かれたら、その文章をすぐ変換する
+  // （# 以降はサーバーに送られないので、コピーした文章が外に出ない）
+  const openFromHash = () => {
+    const m = location.hash.match(/^#(q|ocr)=(.*)$/s);
+    if (!m) return;
+    let q = ''; try { q = decodeURIComponent(m[2].replace(/\+/g, ' ')); } catch { q = m[2]; }
+    // #ocr= は画面のスクリーンショットから取り出した文字：ステータスバーの時計や
+    // 「既読」「10:01」だけの行（送信時刻）など、時間に見えるノイズの行を除く
+    if (m[1] === 'ocr') q = q.split(/\r?\n/).filter(l => {
+      const x = l.trim();
+      return x && !/^(午前|午後|AM|PM)?\s*\d{1,2}[:：]\d{2}\s*(AM|PM)?$/i.test(x) && !/^(既読|Read)(\s*\d+)?$/i.test(x) && !/^\d{1,3}\s*%$/.test(x);
+    }).join('\n');
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!q.trim()) return;
+    showTab('convert'); $('#inputSec').open = true; $('#resultSec').open = true;
+    setText(q);
+    // ボタンから開いたときは、登録した場所の変換結果まで自動でスクロールする
+    if (R.parsed?.results.length) requestAnimationFrame(() => $('#resultSec').scrollIntoView({ block: 'start' }));
+  };
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+  window.__appReady = true;
+}
+setup();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// テスト・デバッグ用
+window.TZApp = { termVariants, fuzzySuggest, formsOf, romaOf, nfold, addIcsSource, rebuildEvents, loadEventsToConverter, keywordTerms, runCalSearch, renderCalendar, parseMessage, DateTime, S, R, setText, copyLine, allPlaces, parseICS, zoneLabel, fmtRange, placesChanged, placeFromCity, CITY_BY_KEY };
+</script>
+</body>
+</html>
