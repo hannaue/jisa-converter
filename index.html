@@ -123,9 +123,17 @@ details.panel[open]>summary{margin-bottom:12px}
 .dt-f small{font-size:11px;color:var(--muted);text-align:center}
 .dt-slider{margin-top:10px;position:relative}
 .annot{background:var(--panel2);border-radius:14px;padding:12px 14px;margin-bottom:14px}
-.annot-h{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.annot-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.annot-h{font-size:13px;font-weight:700;color:var(--muted);flex:1}
+.segs{display:inline-flex;background:var(--panel);border-radius:10px;padding:2px}
+.seg{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer}
+.seg.on{background:var(--accent);color:var(--accent-text)}
+.annot-body mark.chg{background:var(--hl);color:var(--text);border-radius:4px;padding:0 2px}
+.x-add{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;margin-left:6px;padding:0 4px}
+.x-add:hover{color:var(--warn)}
 .annot-body{font-size:16px;line-height:1.7;overflow-wrap:anywhere;margin-bottom:10px}
-.annot-body mark.add{background:var(--accent-weak);color:var(--accent);border-radius:6px;padding:1px 3px;font-weight:600}
+.annot-body .add-line{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums;padding-left:10px;border-left:3px solid var(--accent-weak)}
+.annot-body .add-line.head{color:var(--muted);font-weight:700;margin-top:4px}
 .dt-lab{display:block;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:2px}
 #dtRange{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .dt-ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 4px}
@@ -651,12 +659,12 @@ function loadState() {
   catch { return defaultState(); }
 }
 function defaultState() {
-  return { home: null, places: [], h12: false, lang: 'ja', theme: 'auto', clientId: '', overrides: {}, speechLang: 'ja-JP', placesOpen: false, firstRunTz: null, tab: 'convert', open: { inputSec: true, resultSec: true, calSec: true, nowSec: true } };
+  return { home: null, places: [], h12: false, lang: 'ja', theme: 'auto', clientId: '', overrides: {}, speechLang: 'ja-JP', placesOpen: false, firstRunTz: null, tab: 'convert', annotMode: 'keep', open: { inputSec: true, resultSec: true, calSec: true, nowSec: true } };
 }
 const S = loadState();
 const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch {} };
 // 実行時の状態（保存しない）
-const R = { mode: 'now', manual: null, sourceSel: 'home', parsed: null, events: [], evList: null, token: null, tokenClient: null, rec: null, recognizing: false };
+const R = { annotSkip: new Set(), annotUndo: [], mode: 'now', manual: null, sourceSel: 'home', parsed: null, events: [], evList: null, token: null, tokenClient: null, rec: null, recognizing: false };
 
 const placeFromCity = c => ({ id: uid(), city: c.key, tz: c.tz });
 const placeFromTz = tz => CITY_BY_TZ[tz] ? placeFromCity(CITY_BY_TZ[tz]) : { id: uid(), city: null, tz, label: tz.split('/').pop().replace(/_/g, ' ') };
@@ -678,7 +686,7 @@ const allPlaces = () => [{ ...S.home, isHome: true }, ...S.places];
 const I18N = {
   ja: {
     title: '時差コンバーター', tagline: 'メッセージを貼るだけで、各地の時刻に一発変換',
-    inputPh: 'メッセージを貼り付け（例：来週火曜 10am ET）', inputTitle: '入力', dtMonth: '月', dtDay: '日', dtYear: '年', dtTime: '時刻', annotTitle: '元の文章に時間を追加', annotCopyJa: 'この文章をコピー', qPrev: '‹ 前の日', qNext: '次の日 ›', qMinusH: '−1時間', qPlusH: '+1時間', tabConvert: '変換', tabCal: '予定', tabNow: '今', settings: '設定', account: 'アカウント', linkTitle: 'カレンダー連携', linkCal: '＋ カレンダーを連携', linkedN: n => `${n}個のカレンダーと連携中`, notLinked: 'まだ連携していません', display: '表示', other: 'その他', rowFmt: '時刻の表示', rowLang: 'Language', rowTheme: 'テーマ', calCaption: 'カレンダー', nowCaption: '各地の時刻',
+    inputPh: 'メッセージを貼り付け（例：来週火曜 10am ET）', inputTitle: '入力', dtMonth: '月', dtDay: '日', dtYear: '年', dtTime: '時刻', annotTitle: '元の文章に時間を追加', annotCopyJa: 'この文章をコピー', annotKeep: 'そのまま', annotTidy: '整える', annotUndo: '元に戻す', annotSkip: 'この時間を外す（読み間違いのとき）', annotSkipped: '外しました。「元に戻す」で戻せます', qPrev: '‹ 前の日', qNext: '次の日 ›', qMinusH: '−1時間', qPlusH: '+1時間', tabConvert: '変換', tabCal: '予定', tabNow: '今', settings: '設定', account: 'アカウント', linkTitle: 'カレンダー連携', linkCal: '＋ カレンダーを連携', linkedN: n => `${n}個のカレンダーと連携中`, notLinked: 'まだ連携していません', display: '表示', other: 'その他', rowFmt: '時刻の表示', rowLang: 'Language', rowTheme: 'テーマ', calCaption: 'カレンダー', nowCaption: '各地の時刻',
     mic: '音声', micStop: '停止', clear: 'クリア', examples: '入力例', source: '元の場所', manual: '日時を指定', nowBtn: '今に戻す',
     sourceHint: '「元の場所」= 文中に場所やタイムゾーンがないときの基準。「明日」「来週」もこの場所の今日から数えます。',
     nowTitle: '今', manualTitle: '指定した日時', textTitle: n => `変換結果（${n}件）`,
@@ -728,7 +736,7 @@ const I18N = {
   },
   en: {
     title: 'Time Zone Bridge', tagline: 'Paste a message, see the time everywhere',
-    inputPh: 'Paste a message (e.g. Friday 9:30 PST)', inputTitle: 'Input', dtMonth: 'Month', dtDay: 'Day', dtYear: 'Year', dtTime: 'Time', annotTitle: 'Your text with times added', annotCopyJa: 'Copy (JA)', qPrev: '‹ Prev day', qNext: 'Next day ›', qMinusH: '−1h', qPlusH: '+1h', tabConvert: 'Convert', tabCal: 'Events', tabNow: 'Now', settings: 'Settings', account: 'Account', linkTitle: 'Calendars', linkCal: '+ Connect a calendar', linkedN: n => `${n} calendar(s) connected`, notLinked: 'No calendars connected', display: 'Display', other: 'More', rowFmt: 'Time format', rowLang: '言語', rowTheme: 'Theme', calCaption: 'Calendars', nowCaption: 'Local times',
+    inputPh: 'Paste a message (e.g. Friday 9:30 PST)', inputTitle: 'Input', dtMonth: 'Month', dtDay: 'Day', dtYear: 'Year', dtTime: 'Time', annotTitle: 'Your text with times added', annotCopyJa: 'Copy (JA)', annotKeep: 'Keep as is', annotTidy: 'Tidy up', annotUndo: 'Undo', annotSkip: 'Remove this time (if misread)', annotSkipped: 'Removed. Tap Undo to bring it back', qPrev: '‹ Prev day', qNext: 'Next day ›', qMinusH: '−1h', qPlusH: '+1h', tabConvert: 'Convert', tabCal: 'Events', tabNow: 'Now', settings: 'Settings', account: 'Account', linkTitle: 'Calendars', linkCal: '+ Connect a calendar', linkedN: n => `${n} calendar(s) connected`, notLinked: 'No calendars connected', display: 'Display', other: 'More', rowFmt: 'Time format', rowLang: '言語', rowTheme: 'Theme', calCaption: 'Calendars', nowCaption: 'Local times',
     mic: 'Voice', micStop: 'Stop', clear: 'Clear', examples: 'Examples', source: 'Source place', manual: 'Pick date/time', nowBtn: 'Back to now',
     sourceHint: '"Source place" is used when the message has no place or time zone. "Tomorrow" / "next week" count from today in this place.',
     nowTitle: 'Now', manualTitle: 'Selected time', textTitle: n => `Results (${n})`,
@@ -1277,8 +1285,10 @@ function copyLine(s, e, lang = S.lang) {
     return { key: ls.toFormat('yyyyLLddHHmm'), i, line: `${flagOf(p.tz)} ${placeName(p)}${lang === 'ja' ? '：' : ': '}${str}${ab ? ' ' + ab : ''}` };
   }).sort((a, b) => a.key.localeCompare(b.key) || a.i - b.i).map(x => x.line).join('\n'));
 }
-/* 元の文章はそのまま残し、日時が書かれた場所のすぐ後ろに各地の時刻を付け足す
- * 例：「明日の午後3時から」→「明日の午後3時（🇯🇵 12/9(水) 8:00 JST / 🇺🇸 18:00 EST）から」 */
+/* 元の文章はそのまま残し、日時が書かれた行のすぐ下に、各地の時刻を1行ずつ付け足す
+ * 例：明日の午後3時から打ち合わせできますか？
+ *     🇺🇸 12/8(火) 22:00 PST
+ *     🇯🇵 15:00 JST … */
 function annotFor(r, lang) {
   const src = r.start.setZone(r.zone);
   const items = allPlaces().map((p, i) => {
@@ -1287,45 +1297,81 @@ function annotFor(r, lang) {
   }).filter(x => x.ls.offset !== src.offset) // 元の文章と同じ時刻の場所は省く
     .filter((x, k, arr) => arr.findIndex(y => y.ls.offset === x.ls.offset && zoneAbbr(y.ls) === zoneAbbr(x.ls)) === k)
     .sort((a, b) => a.ls.toFormat('yyyyLLddHHmm').localeCompare(b.ls.toFormat('yyyyLLddHHmm')) || a.i - b.i);
-  if (!items.length) return '';
-  const parts = withLang(lang, () => items.map(({ p, ls, le }) => {
+  return withLang(lang, () => items.map(({ p, ls, le }) => {
     const datePart = ls.toISODate() !== src.toISODate() ? fmtDateShort(ls) + ' ' : '';
     let s = `${flagOf(p.tz)} ${datePart}${fmtTime(ls)}`;
     if (le) s += '–' + (le.toISODate() === ls.toISODate() ? fmtTime(le) : `${fmtDateShort(le)} ${fmtTime(le)}`);
     const ab = zoneAbbr(ls);
     return s + (ab ? ' ' + ab : '');
   }));
-  return lang === 'ja' ? `（${parts.join(' / ')}）` : ` (${parts.join(' / ')})`;
 }
-// 付け足す位置（元の文章の何文字目の後ろか）と、その中身
+// 日時が書かれた位置（行を見分けるため）と、付け足す行
 function annotInserts(lang) {
   const P = R.parsed; if (!P?.results.length) return [];
   const map = new Map();
   for (const r of P.results) {
     let end = r.span[1];
-    // 日時のすぐ後ろに「ET」「日本時間」などが続くときは、その後ろに付ける
+    // 日時のすぐ後ろに「ET」「日本時間」などが続くときは、そこまでを日時として扱う
     if (r.tok && r.tok.start >= end && r.tok.start - end <= 2) end = r.tok.end;
-    const add = annotFor(r, lang);
-    if (add && !map.has(end)) map.set(end, add);
+    const lines = annotFor(r, lang);
+    if (lines.length && !map.has(end)) map.set(end, { at: end, start: r.span[0], lines, r });
   }
-  return [...map.entries()].sort((a, b) => a[0] - b[0]);
+  return [...map.values()].sort((a, b) => a.at - b.at).filter(x => !R.annotSkip.has(x.at));
 }
-// 見た目を整える：行ごとの前後の空白、連続した空白、3行以上の空行をまとめる
-function tidyText(s) {
-  return s.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/[ \t　]{2,}/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+// 「整える」モードで、あいまいな日時を書き換えた文字（例：明日の午後3時 → 12/8(火) 15:00 PST）
+function explicitLabel(r, lang) {
+  return withLang(lang, () => {
+    const s0 = r.start.setZone(r.zone), e0 = r.end ? r.end.setZone(r.zone) : null;
+    let x = `${fmtDateShort(s0)} ${fmtTime(s0)}`;
+    if (e0) x += '–' + (e0.toISODate() === s0.toISODate() ? fmtTime(e0) : `${fmtDateShort(e0)} ${fmtTime(e0)}`);
+    const ab = zoneAbbr(s0); return x + (ab ? ' ' + ab : '');
+  });
 }
-function annotatedText(lang) {
-  const raw = $('#msg').value; let out = '', pos = 0;
-  for (const [at, add] of annotInserts(lang)) { out += raw.slice(pos, at) + add; pos = at; }
-  return tidyText(out + raw.slice(pos));
+/* 元の文章と付け足した行を1行ずつの並びにする。
+ * 「そのまま」：元の文章は1文字も変えず、時間の行を下に足すだけ
+ * 「整える」：空白・空行を整え、日時の言い方を日付・時刻・略称のはっきりした形に書き換える */
+function annotBlocks(lang) {
+  const raw = $('#msg').value, tidy = S.annotMode === 'tidy';
+  const ins = annotInserts(lang);
+  const out = []; let off = 0;
+  for (const line of raw.split('\n')) {
+    const a = off, b = off + line.length; off = b + 1;
+    const here = ins.filter(x => x.at > a && x.at <= b);
+    let plain = '', html = '', pos = a;
+    for (const x of tidy ? here.filter(x => x.start >= a) : []) {
+      const before = raw.slice(pos, x.start), orig = raw.slice(x.start, x.at), rep = explicitLabel(x.r, lang);
+      plain += before + rep; html += esc(before) + `<mark class="chg" title="${esc(orig)}">${esc(rep)}</mark>`; pos = x.at;
+    }
+    plain += raw.slice(pos, b); html += esc(raw.slice(pos, b));
+    if (tidy) { plain = plain.replace(/[ \t　]{2,}/g, ' ').trim(); html = html.replace(/[ \t　]{2,}/g, ' ').trim(); }
+    out.push({ s: plain, h: html });
+    for (const x of here) {
+      // 1つの行に日時が2つ以上あるときは、どの日時の分かわかるように見出しを付ける
+      const label = tidy ? explicitLabel(x.r, lang) : raw.slice(x.start, x.at).trim();
+      if (here.length > 1) out.push({ s: '▼ ' + label, add: true, head: true, at: x.at });
+      x.lines.forEach((l, k) => out.push({ s: l, add: true, at: x.at, first: k === 0 && here.length === 1 }));
+    }
+  }
+  if (!tidy) return out;
+  const res = [];
+  for (const o of out) { if (!o.s && (!res.length || !res[res.length - 1].s)) continue; res.push(o); } // 空行は1つまで
+  while (res.length && !res[res.length - 1].s) res.pop();
+  return res;
 }
+function annotatedText(lang) { return annotBlocks(lang).map(o => o.s).join('\n'); }
 function annotBoxHTML() {
-  const ins = annotInserts(S.lang); if (!ins.length) return '';
-  const raw = $('#msg').value; let html = '', pos = 0;
-  for (const [at, add] of ins) { html += esc(raw.slice(pos, at)) + `<mark class="add">${esc(add)}</mark>`; pos = at; }
-  html += esc(raw.slice(pos));
-  return `<div class="annot"><div class="annot-h">${esc(t('annotTitle'))}</div><div class="annot-body">${html.replace(/\n/g, '<br>')}</div>
-    <div class="copy-btns"><button class="btn primary sm" data-annot="ja">📋 ${esc(t('annotCopyJa'))}</button><button class="btn sm" data-annot="en">📋 EN</button></div></div>`;
+  const any = R.parsed?.results.length;
+  if (!any) return '';
+  const blocks = annotBlocks(S.lang);
+  const xBtn = at => `<button class="x-add" data-skip="${at}" title="${esc(t('annotSkip'))}" aria-label="${esc(t('annotSkip'))}">✕</button>`;
+  const html = blocks.map(o => {
+    if (!o.add) return `<div>${o.h || '&nbsp;'}</div>`;
+    return `<div class="add-line${o.head ? ' head' : ''}">${esc(o.s)}${o.head || o.first ? xBtn(o.at) : ''}</div>`;
+  }).join('');
+  const mode = m => `<button class="seg${S.annotMode === m ? ' on' : ''}" data-amode="${m}">${esc(t(m === 'tidy' ? 'annotTidy' : 'annotKeep'))}</button>`;
+  return `<div class="annot"><div class="annot-top"><span class="annot-h">${esc(t('annotTitle'))}</span><span class="segs">${mode('keep')}${mode('tidy')}</span></div>
+    <div class="annot-body">${html}</div>
+    <div class="copy-btns"><button class="btn primary sm" data-annot="ja">📋 ${esc(t('annotCopyJa'))}</button><button class="btn sm" data-annot="en">📋 EN</button>${R.annotUndo.length ? `<button class="btn ghost sm" data-aundo="1">↩ ${esc(t('annotUndo'))}</button>` : ''}</div></div>`;
 }
 function copyEntry(x, lang) { return (x.title ? `📅 ${x.title}\n` : '') + copyLine(x.s, x.e, lang); }
 function currentEntries() {
@@ -1425,6 +1471,7 @@ function syncScroll() { $('#hl').scrollTop = $('#msg').scrollTop; }
 function onText() {
   const v = $('#msg').value;
   if (v.trim()) {
+    if (R.parsed?.text !== normalize(v)) { R.annotSkip = new Set(); R.annotUndo = []; }
     R.mode = 'text'; R.manual = null; R.evList = null; syncDTNow();
     R.parsed = parseMessage(v);
   } else {
@@ -2237,6 +2284,16 @@ function setup() {
   });
   $('#results').addEventListener('click', e => {
     const a = e.target.closest('[data-annot]'); if (a) { copyText(annotatedText(a.dataset.annot)); return; }
+    const md = e.target.closest('[data-amode]');
+    if (md) { if (md.dataset.amode !== S.annotMode) { R.annotUndo.push({ type: 'mode', prev: S.annotMode }); S.annotMode = md.dataset.amode; save(); renderResults(); } return; }
+    const sk = e.target.closest('[data-skip]');
+    if (sk) { R.annotSkip.add(+sk.dataset.skip); R.annotUndo.push({ type: 'skip', at: +sk.dataset.skip }); renderResults(); toast(t('annotSkipped')); return; }
+    if (e.target.closest('[data-aundo]')) {
+      const u = R.annotUndo.pop();
+      if (u?.type === 'mode') { S.annotMode = u.prev; save(); }
+      if (u?.type === 'skip') R.annotSkip.delete(u.at);
+      renderResults(); return;
+    }
     const b = e.target.closest('[data-copy]'); if (!b) return;
     if (R.mode === 'events') { const x = R.evList?.[+b.dataset.copy]; if (x) copyText(copyEntry(x, b.dataset.lang)); return; }
     const r = R.parsed?.results[+b.dataset.copy]; if (r) copyText(copyLine(r.start, r.end, b.dataset.lang));
