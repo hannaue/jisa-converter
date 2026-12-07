@@ -129,10 +129,10 @@ details.panel[open]>summary{margin-bottom:12px}
 .seg{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer}
 .seg.on{background:var(--accent);color:var(--accent-text)}
 .annot-body mark.chg{background:var(--hl);color:var(--text);border-radius:4px;padding:0 2px}
-.x-add{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;margin-left:6px;padding:0 4px}
+.x-add{float:right;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;margin-left:6px;padding:0 4px}
 .x-add:hover{color:var(--warn)}
 .annot-body{font-size:16px;line-height:1.7;overflow-wrap:anywhere;margin-bottom:10px}
-.annot-body .add-line{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums;padding-left:10px;border-left:3px solid var(--accent-weak)}
+.annot-body .add-line{color:var(--accent);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;padding-left:10px;border-left:3px solid var(--accent-weak);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .annot-body .add-line.head{color:var(--muted);font-weight:700;margin-top:4px}
 .dt-lab{display:block;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:2px}
 #dtRange{width:100%;accent-color:var(--accent);height:28px;margin:0}
@@ -1330,29 +1330,58 @@ function explicitLabel(r, lang) {
 /* 元の文章と付け足した行を1行ずつの並びにする。
  * 「そのまま」：元の文章は1文字も変えず、時間の行を下に足すだけ
  * 「整える」：空白・空行を整え、日時の言い方を日付・時刻・略称のはっきりした形に書き換える */
+const CJK = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー、。！？「」（）・';
+// 日本語の文字どうしの間の空白は消し、それ以外の連続した空白は1つにする
+const tidySpaces = x => x.replace(new RegExp(`([${CJK}])[ \\t\\u3000]+(?=[${CJK}])`, 'gu'), '$1').replace(/[ \t　]{2,}/g, ' ').trim();
+// 「整える」で使う、各地の時刻の一覧（全部の場所・都市名・日付つき）
+function annotFull(r, lang) {
+  return withLang(lang, () => allPlaces().map((p, i) => {
+    const ls = r.start.setZone(p.tz), le = r.end ? r.end.setZone(p.tz) : null;
+    let x = `${fmtDateShort(ls)} ${fmtTime(ls)}`;
+    if (le) x += '–' + (le.toISODate() === ls.toISODate() ? fmtTime(le) : `${fmtDateShort(le)} ${fmtTime(le)}`);
+    const ab = zoneAbbr(ls);
+    return { k: ls.toFormat('yyyyLLddHHmm'), i, s: `・${flagOf(p.tz)} ${placeName(p)}${lang === 'ja' ? '　' : ' '}${x}${ab ? ' ' + ab : ''}` };
+  }).sort((a, b) => a.k.localeCompare(b.k) || a.i - b.i).map(x => x.s));
+}
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+/* 元の文章と付け足した行を1行ずつの並びにする。
+ * 「そのまま」：元の文章は1文字も変えず、時間の行を下に足すだけ
+ * 「整える」：空白・空行を整え、日時の言い方をはっきりした形に書き換え、
+ *            各地の時刻を番号・箇条書き・都市名つきで、前後に空行を入れて見やすく並べる */
 function annotBlocks(lang) {
   const raw = $('#msg').value, tidy = S.annotMode === 'tidy';
   const ins = annotInserts(lang);
-  const out = []; let off = 0;
+  const multi = ins.length > 1;
+  const out = []; let off = 0, n = 0;
   for (const line of raw.split('\n')) {
     const a = off, b = off + line.length; off = b + 1;
     const here = ins.filter(x => x.at > a && x.at <= b);
+    if (!tidy) {
+      out.push({ s: line, h: esc(line) });
+      for (const x of here) {
+        if (here.length > 1) out.push({ s: '▼ ' + raw.slice(x.start, x.at).trim(), add: true, head: true, at: x.at });
+        x.lines.forEach((l, k) => out.push({ s: l, add: true, at: x.at, first: k === 0 && here.length === 1 }));
+      }
+      continue;
+    }
     let plain = '', html = '', pos = a;
-    for (const x of tidy ? here.filter(x => x.start >= a) : []) {
-      const before = raw.slice(pos, x.start), orig = raw.slice(x.start, x.at), rep = explicitLabel(x.r, lang);
-      plain += before + rep; html += esc(before) + `<mark class="chg" title="${esc(orig)}">${esc(rep)}</mark>`; pos = x.at;
+    for (const x of here.filter(x => x.start >= a)) {
+      const before = raw.slice(pos, x.start), orig = raw.slice(x.start, x.at);
+      const label = (multi ? CIRCLED[n + here.indexOf(x)] || '' : '') + explicitLabel(x.r, lang);
+      // 書き換えた日時のすぐ後ろが日本語なら、読みやすいように半角スペースを1つ入れる
+      const sp = new RegExp(`^[${CJK.replace(/[、。！？「」（）・]/g, '')}]`, 'u').test(raw.slice(x.at, x.at + 1)) ? ' ' : '';
+      plain += before + label + sp; html += esc(before) + `<mark class="chg" title="${esc(orig)}">${esc(label)}</mark>${sp}`; pos = x.at;
     }
     plain += raw.slice(pos, b); html += esc(raw.slice(pos, b));
-    if (tidy) { plain = plain.replace(/[ \t　]{2,}/g, ' ').trim(); html = html.replace(/[ \t　]{2,}/g, ' ').trim(); }
-    out.push({ s: plain, h: html });
+    out.push({ s: tidySpaces(plain), h: tidySpaces(html) });
     for (const x of here) {
-      // 1つの行に日時が2つ以上あるときは、どの日時の分かわかるように見出しを付ける
-      const label = tidy ? explicitLabel(x.r, lang) : raw.slice(x.start, x.at).trim();
-      if (here.length > 1) out.push({ s: '▼ ' + label, add: true, head: true, at: x.at });
-      x.lines.forEach((l, k) => out.push({ s: l, add: true, at: x.at, first: k === 0 && here.length === 1 }));
+      out.push({ s: '' });
+      if (multi) out.push({ s: `${CIRCLED[n] || '・'} ${explicitLabel(x.r, lang)}`, add: true, head: true, at: x.at });
+      annotFull(x.r, lang).forEach((l, k) => out.push({ s: l, add: true, at: x.at, first: !multi && k === 0 }));
+      n++;
     }
+    if (here.length) out.push({ s: '' });
   }
-  if (!tidy) return out;
   const res = [];
   for (const o of out) { if (!o.s && (!res.length || !res[res.length - 1].s)) continue; res.push(o); } // 空行は1つまで
   while (res.length && !res[res.length - 1].s) res.pop();
@@ -1366,7 +1395,7 @@ function annotBoxHTML() {
   const xBtn = at => `<button class="x-add" data-skip="${at}" title="${esc(t('annotSkip'))}" aria-label="${esc(t('annotSkip'))}">✕</button>`;
   const html = blocks.map(o => {
     if (!o.add) return `<div>${o.h || '&nbsp;'}</div>`;
-    return `<div class="add-line${o.head ? ' head' : ''}">${esc(o.s)}${o.head || o.first ? xBtn(o.at) : ''}</div>`;
+    return `<div class="add-line${o.head ? ' head' : ''}">${o.head || o.first ? xBtn(o.at) : ''}${esc(o.s)}</div>`;
   }).join('');
   const mode = m => `<button class="seg${S.annotMode === m ? ' on' : ''}" data-amode="${m}">${esc(t(m === 'tidy' ? 'annotTidy' : 'annotKeep'))}</button>`;
   return `<div class="annot"><div class="annot-top"><span class="annot-h">${esc(t('annotTitle'))}</span><span class="segs">${mode('keep')}${mode('tidy')}</span></div>
