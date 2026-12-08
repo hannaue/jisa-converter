@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -43,9 +46,20 @@ jobs:
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Jisa.app Payload/
           zip -qr Jisa-unsigned.ipa Payload
+          cp Jisa-unsigned.ipa Jisa.ipa
 
       - name: Upload the unsigned .ipa
         uses: actions/upload-artifact@v4
         with:
           name: Jisa-unsigned-ipa
           path: ios/Jisa-unsigned.ipa
+
+      # main に入ったビルドは、ログインなしで誰でもダウンロードできるように公開する
+      # いつでも https://github.com/hannaue/jisa-converter/releases/latest/download/Jisa.ipa が最新版
+      - name: Publish the app for download
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        working-directory: ios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-${{ github.run_number }}" Jisa.ipa             --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest             --title "時差 iPhone アプリ (build ${{ github.run_number }})"             --notes "iPhone アプリの最新版です。Jisa.ipa をダウンロードし、Windows / Mac の Sideloadly で iPhone に入れてください。"
