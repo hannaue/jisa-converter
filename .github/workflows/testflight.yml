@@ -15,7 +15,8 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-15
+    # App Store Connect へのアップロードには Xcode 26（iOS 26 SDK）以降が必要
+    runs-on: macos-26
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -37,7 +38,9 @@ jobs:
 
       - name: Install XcodeGen
         if: steps.check.outputs.ready == 'true'
-        run: brew install xcodegen
+        run: |
+          xcodebuild -version
+          brew install xcodegen
 
       - name: Prepare the project
         if: steps.check.outputs.ready == 'true'

@@ -45,6 +45,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.jisaconverter.Jisa
+        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: 時差
     dependencies:
@@ -68,4 +69,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.jisaconverter.Jisa.Controls
+        TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES

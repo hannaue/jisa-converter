@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # App Store Connect へのアップロードには Xcode 26（iOS 26 SDK）以降が必要
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
