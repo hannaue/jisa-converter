@@ -47,7 +47,13 @@ jobs:
           cd ios && xcodegen generate
           # App Store Connect API キー（このジョブの中だけで使い、最後に消す）
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          # どんな貼り方でも使えるように整える（前後の行なし・空白入り・1行・base64 でも OK）
+          RAW=$(printf '%s' "$ASC_KEY_P8" | tr -d '\r')
+          if ! printf '%s' "$RAW" | grep -q "PRIVATE KEY" && printf '%s' "$RAW" | tr -d ' \n' | base64 -d 2>/dev/null | grep -q "PRIVATE KEY"; then
+            RAW=$(printf '%s' "$RAW" | tr -d ' \n' | base64 -d | tr -d '\r')
+          fi
+          BODY=$(printf '%s' "$RAW" | sed -e 's/-----BEGIN PRIVATE KEY-----//g' -e 's/-----END PRIVATE KEY-----//g' | tr -d ' \t\n')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s\n' "$BODY" | fold -w 64; echo "-----END PRIVATE KEY-----"; } > "$RUNNER_TEMP/keys/AuthKey.p8"
 
       - name: Archive (signed automatically with the API key)
         if: steps.check.outputs.ready == 'true'
