@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>時差コンバーター</title>
 <meta name="description" content="メッセージや音声から日時を読み取り、複数の場所の時刻に一発変換">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,35 +16,35 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
-  --bg:#f2f2f7; --panel:#ffffff; --panel2:#eeeef3; --text:#000; --muted:#6c6c70; --border:#d8d8dd; --sep:rgba(60,60,67,.18);
-  --accent:#0f9488; --accent-weak:rgba(15,148,136,.12); --accent-text:#fff;
-  --day:#ffcc00; --eve:#ff9500; --night:#5e5ce6;
-  --warn:#c93400; --warn-bg:rgba(255,149,0,.16); --ok:#248a3d;
-  --hl:#ffe27a; --hl-tz:#b9e0ff; --hl-ctx:#ffefb8;
-  --glass:rgba(255,255,255,.72); --glass-b:rgba(0,0,0,.08);
-  --grad:radial-gradient(120% 70% at 85% 0%,rgba(45,212,191,.28),rgba(242,242,247,0) 70%);
+  --bg:#f5f5f5; --panel:#ffffff; --panel2:#efefef; --text:#111; --muted:#777; --border:#e2e2e2; --sep:rgba(0,0,0,.08);
+  --accent:#111; --accent-weak:rgba(0,0,0,.06); --accent-text:#fff;
+  --day:#bbb; --eve:#bbb; --night:#bbb;
+  --warn:#111; --warn-bg:rgba(0,0,0,.07); --ok:#777;
+  --hl:rgba(0,0,0,.09); --hl-tz:rgba(0,0,0,.16); --hl-ctx:rgba(0,0,0,.05);
+  --glass:rgba(255,255,255,.85); --glass-b:rgba(0,0,0,.08);
+  --grad:none;
   --radius:16px;
   color-scheme: light;
 }
 :root[data-theme="dark"]{
-  --bg:#000; --panel:#1c1c1e; --panel2:#2c2c2e; --text:#fff; --muted:#8e8e93; --border:#38383a; --sep:rgba(84,84,88,.6);
-  --accent:#2dd4bf; --accent-weak:rgba(45,212,191,.16); --accent-text:#fff;
-  --day:#ffd60a; --eve:#ff9f0a; --night:#7d7aff;
-  --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.18); --ok:#30d158;
-  --hl:#6b5a12; --hl-tz:#1c4a6e; --hl-ctx:#4a4119;
-  --glass:rgba(40,40,42,.66); --glass-b:rgba(255,255,255,.1);
-  --grad:radial-gradient(120% 70% at 85% 0%,rgba(45,212,191,.22),rgba(0,0,0,0) 70%);
+  --bg:#0b0b0b; --panel:#181818; --panel2:#242424; --text:#f2f2f2; --muted:#8a8a8a; --border:#2c2c2c; --sep:rgba(255,255,255,.08);
+  --accent:#f2f2f2; --accent-weak:rgba(255,255,255,.08); --accent-text:#111;
+  --day:#555; --eve:#555; --night:#555;
+  --warn:#f2f2f2; --warn-bg:rgba(255,255,255,.1); --ok:#8a8a8a;
+  --hl:rgba(255,255,255,.12); --hl-tz:rgba(255,255,255,.2); --hl-ctx:rgba(255,255,255,.07);
+  --glass:rgba(24,24,24,.85); --glass-b:rgba(255,255,255,.08);
+  --grad:none;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark){
   :root[data-theme="auto"]{
-    --bg:#000; --panel:#1c1c1e; --panel2:#2c2c2e; --text:#fff; --muted:#8e8e93; --border:#38383a; --sep:rgba(84,84,88,.6);
-    --accent:#2dd4bf; --accent-weak:rgba(45,212,191,.16); --accent-text:#fff;
-    --day:#ffd60a; --eve:#ff9f0a; --night:#7d7aff;
-    --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.18); --ok:#30d158;
-    --hl:#6b5a12; --hl-tz:#1c4a6e; --hl-ctx:#4a4119;
-    --glass:rgba(40,40,42,.66); --glass-b:rgba(255,255,255,.1);
-    --grad:radial-gradient(120% 70% at 85% 0%,rgba(45,212,191,.22),rgba(0,0,0,0) 70%);
+    --bg:#0b0b0b; --panel:#181818; --panel2:#242424; --text:#f2f2f2; --muted:#8a8a8a; --border:#2c2c2c; --sep:rgba(255,255,255,.08);
+    --accent:#f2f2f2; --accent-weak:rgba(255,255,255,.08); --accent-text:#111;
+    --day:#555; --eve:#555; --night:#555;
+    --warn:#f2f2f2; --warn-bg:rgba(255,255,255,.1); --ok:#8a8a8a;
+    --hl:rgba(255,255,255,.12); --hl-tz:rgba(255,255,255,.2); --hl-ctx:rgba(255,255,255,.07);
+    --glass:rgba(24,24,24,.85); --glass-b:rgba(255,255,255,.08);
+    --grad:none;
     color-scheme: dark;
   }
 }
@@ -52,7 +52,6 @@
 [hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Segoe UI","Yu Gothic UI",Meiryo,sans-serif;font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%;min-height:100vh}
-body::before{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:var(--grad);pointer-events:none;z-index:0}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent)}
 .wrap{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 110px);padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -81,7 +80,7 @@ a{color:var(--accent)}
 .btn.icon{padding:8px 12px}
 .btn.sm{min-height:30px;padding:5px 12px;font-size:13px}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
-.btn.rec{background:#ff3b30;color:#fff;animation:pulse 1.4s infinite}
+.btn.rec{background:var(--accent);color:var(--accent-text);animation:pulse 1.4s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.5)}50%{box-shadow:0 0 0 7px rgba(255,59,48,0)}}
 .copy-btns{display:flex;gap:8px;flex-wrap:wrap}
 .interp .copy-btns{flex:none;flex-direction:column;gap:6px}
@@ -90,7 +89,7 @@ a{color:var(--accent)}
 .small{font-size:13px}
 select,input[type=text],input[type=url],input[type=datetime-local],input[type=search]{background:var(--panel2);border:0;border-radius:10px;padding:8px 12px;min-height:38px;max-width:100%;font-size:16px}
 /* カード（セクション） */
-.panel{background:var(--panel);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 0 var(--sep)}
+.panel{background:var(--panel);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
 details.panel>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--text);min-height:22px}
 details.panel>summary::-webkit-details-marker{display:none}
 details.panel>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s;opacity:.7}
@@ -128,11 +127,11 @@ details.panel[open]>summary{margin-bottom:12px}
 .segs{display:inline-flex;background:var(--panel);border-radius:10px;padding:2px}
 .seg{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer}
 .seg.on{background:var(--accent);color:var(--accent-text)}
-.annot-body mark.chg{background:var(--hl);color:var(--text);border-radius:4px;padding:0 2px}
+.annot-body mark.chg{background:none;color:var(--text);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;padding:0}
 .x-add{float:right;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;margin-left:6px;padding:0 4px}
 .x-add:hover{color:var(--warn)}
 .annot-body{font-size:16px;line-height:1.7;overflow-wrap:anywhere;margin-bottom:10px}
-.annot-body .add-line{color:var(--accent);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;padding-left:10px;border-left:3px solid var(--accent-weak);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.annot-body .add-line{color:var(--text);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;padding-left:10px;border-left:3px solid var(--accent-weak);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .annot-body .add-line.head{color:var(--muted);font-weight:700;margin-top:4px}
 .dt-lab{display:block;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:2px}
 #dtRange{width:100%;accent-color:var(--accent);height:28px;margin:0}
@@ -146,7 +145,7 @@ details.panel[open]>summary{margin-bottom:12px}
 .result{border-top:.5px solid var(--sep);padding-top:14px;margin-top:14px}
 .result:first-of-type{border-top:0;margin-top:0;padding-top:0}
 .interp{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
-.interp .num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.interp .num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:12px;display:grid;place-items:center;margin-top:1px}
 .interp .body{flex:1;min-width:0}
 .interp q{quotes:"「" "」";background:var(--hl);border-radius:4px;padding:0 3px;color:var(--text)}
 .interp .main{font-size:15px}
@@ -156,11 +155,8 @@ details.panel[open]>summary{margin-bottom:12px}
 .interp .notes{font-size:13px;color:var(--warn);margin-top:3px}
 /* 場所ごとの時刻（iOS のリスト風） */
 .cards{display:flex;flex-direction:column}
-.card{position:relative;padding:9px 0 9px 16px;border-bottom:.5px solid var(--sep);min-width:0}
+.card{position:relative;padding:9px 0;border-bottom:.5px solid var(--sep);min-width:0}
 .card:last-child{border-bottom:0}
-.card::before{content:"";position:absolute;left:2px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--day)}
-.card.eve::before{background:var(--eve)}
-.card.late::before,.card.early::before{background:var(--night)}
 .card .c1{display:flex;align-items:baseline;gap:6px;min-width:0}
 .card .city{font-weight:600;font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere}
 .card .time{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
@@ -170,7 +166,7 @@ details.panel[open]>summary{margin-bottom:12px}
 .card .c2 .meta{margin-left:auto}
 .badge{font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
 .badge.warn{background:var(--warn-bg);color:var(--warn)}
-.badge.home{background:var(--accent);color:#fff}
+.badge.home{background:var(--accent);color:var(--accent-text)}
 .badge.src{background:var(--panel2);color:var(--muted)}
 .diff{font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--accent-weak);color:var(--accent)}
 .empty{color:var(--muted);font-size:15px;padding:2px 0 4px}
@@ -203,7 +199,7 @@ details.panel[open]>summary{margin-bottom:12px}
 .cal-settings .row input{flex:1 1 260px}
 .day-group h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px;font-weight:600}
 .event{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:14px;padding:10px 12px 10px 14px;margin-bottom:6px;cursor:pointer;color:var(--text);position:relative;overflow:hidden}
-.event::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--evc,var(--accent))}
+.event::before{content:none}
 .event:active{opacity:.75}
 .ev-main{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .ev-time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
@@ -213,7 +209,7 @@ details.panel[open]>summary{margin-bottom:12px}
 .ev-conv{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ev-conv span{font-size:12px;background:var(--panel);border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums}
 .ev-conv span.warn{color:var(--warn);background:var(--warn-bg)}
-.src-chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;border-radius:99px;padding:3px 4px 3px 10px;background:var(--panel2);box-shadow:inset 3px 0 0 var(--evc,var(--accent))}
+.src-chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;border-radius:99px;padding:3px 4px 3px 10px;background:var(--panel2)}
 .src-chip small{color:var(--muted)}
 .src-chip .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 6px;font-size:13px}
 .search-head{margin:8px 0 0;justify-content:space-between}
@@ -227,7 +223,7 @@ details.panel[open]>summary{margin-bottom:12px}
 /* 下のタブバー（ガラス風） */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;max-width:640px;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom) + 12px);pointer-events:none}
 .tabbar>*{pointer-events:auto}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px var(--glass-b),0 8px 30px rgba(0,0,0,.25)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--glass-b)}
 .tabs{display:flex;gap:2px;padding:4px;border-radius:18px;width:100%;max-width:420px;justify-content:space-between}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:var(--muted);border-radius:14px;padding:6px 4px 5px;font-size:10px;font-weight:600;cursor:pointer}
 .tab svg{width:24px;height:24px}
@@ -350,7 +346,7 @@ code{background:var(--panel2);border-radius:5px;padding:1px 5px;font-size:.85em;
   <!-- 今タブ -->
   <div class="page" id="pageNow" hidden>
     <details class="panel" id="nowSec">
-      <summary><span data-i18n="nowCaption"></span> <span class="live">● LIVE</span></summary>
+      <summary><span data-i18n="nowCaption"></span> </summary>
       <div id="nowCards"></div>
     </details>
   </div>
