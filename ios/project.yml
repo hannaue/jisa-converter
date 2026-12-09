@@ -11,6 +11,8 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
+    # 署名は Xcode の自動署名（TestFlight 用のビルドでは、チーム ID を GitHub の Secrets から渡す）
+    CODE_SIGN_STYLE: Automatic
 targets:
   Jisa:
     type: application
@@ -35,6 +37,8 @@ targets:
           UIColorName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIUserInterfaceStyle: Automatic
+        # 標準の HTTPS 以外の暗号は使っていない（TestFlight の輸出規制の質問を省くため）
+        ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: app.jisaconverter.Jisa
             CFBundleURLSchemes: [jisa]
