@@ -8,7 +8,7 @@ import Vision
 /// 「スクリーンショットを撮る」→「画像の時間を変換」の2つだけで、今の画面を変換できる。
 struct ConvertImageIntent: AppIntent {
     static let title: LocalizedStringResource = "画像の時間を変換"
-    static let description = IntentDescription("スクリーンショットなどの画像から日時を読み取り、各地の時刻に変換します。文字の読み取りは iPhone の中だけで行います。")
+    static let description = IntentDescription("スクリーンショットなどの画像から日時を読み取り、各地の時刻に変換します。文字の読み取りはこの端末の中だけで行います。")
     static let openAppWhenRun = true
 
     @Parameter(title: "画像", supportedContentTypes: [.image])
