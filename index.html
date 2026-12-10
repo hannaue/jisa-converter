@@ -120,6 +120,10 @@ details.panel[open]>summary{margin-bottom:12px}
 .dt-f{display:flex!important;flex-direction:column;align-items:stretch!important;gap:2px!important;width:auto!important}
 .dt-f select,.dt-f input{width:100%;min-width:0;padding:8px 2px;appearance:none;-webkit-appearance:none;text-align:center;font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}
 .dt-f small{font-size:11px;color:var(--muted);text-align:center}
+.dt-pills{display:flex;gap:8px;margin-top:6px}
+.pill{position:relative;flex:1 1 0;display:flex!important;justify-content:center;align-items:center;background:var(--panel);border-radius:12px;padding:12px 10px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;min-height:50px;width:auto!important}
+.pill:first-child{flex-grow:1.4}
+.pill input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0;min-height:0}
 .dt-slider{margin-top:10px;position:relative}
 .annot{background:var(--panel2);border-radius:14px;padding:12px 14px;margin-bottom:14px}
 .annot-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
@@ -290,7 +294,11 @@ code{background:var(--panel2);border-radius:5px;padding:1px 5px;font-size:.85em;
       <div id="moreBox" class="more-box">
         <div class="row">
           <label><span class="field-label" data-i18n="source"></span><select id="sourceSel"></select></label>
-          <div class="dt-wrap"><span class="field-label" data-i18n="manual"></span>
+          <div class="dt-wrap" id="dtWrap"><span class="field-label" data-i18n="manual"></span>
+            <div class="dt-pills" id="dtPills">
+              <label class="pill"><span id="dtDateLab"></span><input type="date" id="dtDate" aria-label="date"></label>
+              <label class="pill"><span id="dtTimeLab"></span><input type="time" id="dtTime" step="60" aria-label="time"></label>
+            </div>
             <div class="dt-fields" id="manualDT">
               <label class="dt-f"><select id="dtM" aria-label="month"></select><small data-i18n="dtMonth"></small></label>
               <label class="dt-f"><select id="dtD" aria-label="day"></select><small data-i18n="dtDay"></small></label>
@@ -416,6 +424,12 @@ code{background:var(--panel2);border-radius:5px;padding:1px 5px;font-size:.85em;
       <div class="ios-row"><span data-i18n="rowFmt"></span><button class="btn sm" id="fmtBtn"></button></div>
       <div class="ios-row"><span data-i18n="rowLang"></span><button class="btn sm" id="langBtn"></button></div>
       <div class="ios-row"><span data-i18n="rowTheme"></span><button class="btn sm" id="themeBtn"></button></div>
+      <label class="ios-row"><span data-i18n="dtStyleL"></span><select class="val-sel" data-pref="dtStyle">
+        <option value="pill" data-i18n="dtStylePill"></option><option value="slider" data-i18n="dtStyleSlider"></option><option value="fields" data-i18n="dtStyleFields"></option>
+      </select></label>
+      <label class="ios-row"><span data-i18n="dtQuickL"></span><select class="val-sel" data-pref="dtQuick">
+        <option value="on" data-i18n="fShow"></option><option value="off" data-i18n="fHide"></option>
+      </select></label>
     </div>
     <h3 data-i18n="fmtTitle"></h3>
     <div class="ios-list" id="fmtList"></div>
@@ -664,7 +678,7 @@ function loadState() {
   catch { return defaultState(); }
 }
 function defaultState() {
-  return { home: null, places: [], h12: false, lang: 'ja', theme: 'auto', clientId: '', overrides: {}, speechLang: 'ja-JP', placesOpen: false, firstRunTz: null, tab: 'convert', annotMode: 'keep', open: { inputSec: true, resultSec: true, calSec: true, nowSec: true } };
+  return { home: null, places: [], h12: false, lang: 'ja', theme: 'auto', clientId: '', overrides: {}, speechLang: 'ja-JP', placesOpen: false, firstRunTz: null, tab: 'convert', annotMode: 'keep', dtStyle: 'pill', dtQuick: 'on', open: { inputSec: true, resultSec: true, calSec: true, nowSec: true } };
 }
 const S = loadState();
 const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch {} };
@@ -691,7 +705,7 @@ const allPlaces = () => [{ ...S.home, isHome: true }, ...S.places];
 const I18N = {
   ja: {
     title: '時差コンバーター', tagline: 'メッセージを貼るだけで、各地の時刻に一発変換',
-    inputPh: 'メッセージを貼り付け（例：来週火曜 10am ET）', inputTitle: '入力', dtMonth: '月', dtDay: '日', dtYear: '年', dtTime: '時刻', appDl: 'iPhone アプリをダウンロード', appDlNote: 'ダウンロードした Jisa.ipa を、パソコンの Sideloadly で iPhone に入れます（無料の Apple ID の場合は7日ごとに入れ直し）。', fmtTitle: '文章の形式', fmtFlag: '国旗', fmtCity: '都市名', fmtDate: '日付', fmtAbbr: '略称（JST など）', fmtSame: '元と同じ時刻の場所', fmtOrder: '並び順', fmtLayout: '並べ方', fmtBullet: '行頭の記号', fmtNum: '番号', fmtReset: '最初の設定に戻す', fmtSample: '明日15時から打ち合わせできますか？', fShow: '表示', fHide: 'なし', fAlways: 'いつも', fDiff: '日付が違うときだけ', fByTime: '時刻の早い順', fByList: '登録した順', fLines: '1行ずつ', fInline: '1行にまとめる', fNone: 'なし', annotTitle: '元の文章に時間を追加', annotCopyJa: 'この文章をコピー', annotKeep: 'そのまま', annotTidy: '整える', annotUndo: '元に戻す', annotSkip: 'この時間を外す（読み間違いのとき）', annotSkipped: '外しました。「元に戻す」で戻せます', qPrev: '‹ 前の日', qNext: '次の日 ›', qMinusH: '−1時間', qPlusH: '+1時間', tabConvert: '変換', tabCal: '予定', tabNow: '今', settings: '設定', account: 'アカウント', linkTitle: 'カレンダー連携', linkCal: '＋ カレンダーを連携', linkedN: n => `${n}個のカレンダーと連携中`, notLinked: 'まだ連携していません', display: '表示', other: 'その他', rowFmt: '時刻の表示', rowLang: 'Language', rowTheme: 'テーマ', calCaption: 'カレンダー', nowCaption: '各地の時刻',
+    inputPh: 'メッセージを貼り付け（例：来週火曜 10am ET）', inputTitle: '入力', dtMonth: '月', dtDay: '日', dtYear: '年', dtTime: '時刻', dtStyleL: '日時の選び方', dtStylePill: 'カレンダー風', dtStyleSlider: 'スライダー付き', dtStyleFields: '月・日・年を別々', dtQuickL: '前の日・+1時間などのボタン', appDl: 'iPhone アプリをダウンロード', appDlNote: 'ダウンロードした Jisa.ipa を、パソコンの Sideloadly で iPhone に入れます（無料の Apple ID の場合は7日ごとに入れ直し）。', fmtTitle: '文章の形式', fmtFlag: '国旗', fmtCity: '都市名', fmtDate: '日付', fmtAbbr: '略称（JST など）', fmtSame: '元と同じ時刻の場所', fmtOrder: '並び順', fmtLayout: '並べ方', fmtBullet: '行頭の記号', fmtNum: '番号', fmtReset: '最初の設定に戻す', fmtSample: '明日15時から打ち合わせできますか？', fShow: '表示', fHide: 'なし', fAlways: 'いつも', fDiff: '日付が違うときだけ', fByTime: '時刻の早い順', fByList: '登録した順', fLines: '1行ずつ', fInline: '1行にまとめる', fNone: 'なし', annotTitle: '元の文章に時間を追加', annotCopyJa: 'この文章をコピー', annotKeep: 'そのまま', annotTidy: '整える', annotUndo: '元に戻す', annotSkip: 'この時間を外す（読み間違いのとき）', annotSkipped: '外しました。「元に戻す」で戻せます', qPrev: '‹ 前の日', qNext: '次の日 ›', qMinusH: '−1時間', qPlusH: '+1時間', tabConvert: '変換', tabCal: '予定', tabNow: '今', settings: '設定', account: 'アカウント', linkTitle: 'カレンダー連携', linkCal: '＋ カレンダーを連携', linkedN: n => `${n}個のカレンダーと連携中`, notLinked: 'まだ連携していません', display: '表示', other: 'その他', rowFmt: '時刻の表示', rowLang: 'Language', rowTheme: 'テーマ', calCaption: 'カレンダー', nowCaption: '各地の時刻',
     mic: '音声', micStop: '停止', clear: 'クリア', examples: '入力例', source: '元の場所', manual: '日時を指定', nowBtn: '今に戻す',
     sourceHint: '「元の場所」= 文中に場所やタイムゾーンがないときの基準。「明日」「来週」もこの場所の今日から数えます。',
     nowTitle: '今', manualTitle: '指定した日時', textTitle: n => `変換結果（${n}件）`,
@@ -741,7 +755,7 @@ const I18N = {
   },
   en: {
     title: 'Time Zone Bridge', tagline: 'Paste a message, see the time everywhere',
-    inputPh: 'Paste a message (e.g. Friday 9:30 PST)', inputTitle: 'Input', dtMonth: 'Month', dtDay: 'Day', dtYear: 'Year', dtTime: 'Time', appDl: 'Download the iPhone app', appDlNote: 'Install the downloaded Jisa.ipa on your iPhone with Sideloadly on a computer (re-install every 7 days with a free Apple ID).', fmtTitle: 'Text format', fmtFlag: 'Flag', fmtCity: 'City name', fmtDate: 'Date', fmtAbbr: 'Abbreviation (JST etc.)', fmtSame: 'Places with the same time', fmtOrder: 'Order', fmtLayout: 'Layout', fmtBullet: 'Bullet', fmtNum: 'Numbering', fmtReset: 'Reset to default', fmtSample: 'Can we meet tomorrow at 3pm?', fShow: 'Show', fHide: 'Hide', fAlways: 'Always', fDiff: 'Only if different', fByTime: 'Earliest first', fByList: 'My order', fLines: 'One per line', fInline: 'All on one line', fNone: 'None', annotTitle: 'Your text with times added', annotCopyJa: 'Copy (JA)', annotKeep: 'Keep as is', annotTidy: 'Tidy up', annotUndo: 'Undo', annotSkip: 'Remove this time (if misread)', annotSkipped: 'Removed. Tap Undo to bring it back', qPrev: '‹ Prev day', qNext: 'Next day ›', qMinusH: '−1h', qPlusH: '+1h', tabConvert: 'Convert', tabCal: 'Events', tabNow: 'Now', settings: 'Settings', account: 'Account', linkTitle: 'Calendars', linkCal: '+ Connect a calendar', linkedN: n => `${n} calendar(s) connected`, notLinked: 'No calendars connected', display: 'Display', other: 'More', rowFmt: 'Time format', rowLang: '言語', rowTheme: 'Theme', calCaption: 'Calendars', nowCaption: 'Local times',
+    inputPh: 'Paste a message (e.g. Friday 9:30 PST)', inputTitle: 'Input', dtMonth: 'Month', dtDay: 'Day', dtYear: 'Year', dtTime: 'Time', dtStyleL: 'Date & time picker', dtStylePill: 'Calendar style', dtStyleSlider: 'With slider', dtStyleFields: 'Separate fields', dtQuickL: 'Quick buttons (+1h etc.)', appDl: 'Download the iPhone app', appDlNote: 'Install the downloaded Jisa.ipa on your iPhone with Sideloadly on a computer (re-install every 7 days with a free Apple ID).', fmtTitle: 'Text format', fmtFlag: 'Flag', fmtCity: 'City name', fmtDate: 'Date', fmtAbbr: 'Abbreviation (JST etc.)', fmtSame: 'Places with the same time', fmtOrder: 'Order', fmtLayout: 'Layout', fmtBullet: 'Bullet', fmtNum: 'Numbering', fmtReset: 'Reset to default', fmtSample: 'Can we meet tomorrow at 3pm?', fShow: 'Show', fHide: 'Hide', fAlways: 'Always', fDiff: 'Only if different', fByTime: 'Earliest first', fByList: 'My order', fLines: 'One per line', fInline: 'All on one line', fNone: 'None', annotTitle: 'Your text with times added', annotCopyJa: 'Copy (JA)', annotKeep: 'Keep as is', annotTidy: 'Tidy up', annotUndo: 'Undo', annotSkip: 'Remove this time (if misread)', annotSkipped: 'Removed. Tap Undo to bring it back', qPrev: '‹ Prev day', qNext: 'Next day ›', qMinusH: '−1h', qPlusH: '+1h', tabConvert: 'Convert', tabCal: 'Events', tabNow: 'Now', settings: 'Settings', account: 'Account', linkTitle: 'Calendars', linkCal: '+ Connect a calendar', linkedN: n => `${n} calendar(s) connected`, notLinked: 'No calendars connected', display: 'Display', other: 'More', rowFmt: 'Time format', rowLang: '言語', rowTheme: 'Theme', calCaption: 'Calendars', nowCaption: 'Local times',
     mic: 'Voice', micStop: 'Stop', clear: 'Clear', examples: 'Examples', source: 'Source place', manual: 'Pick date/time', nowBtn: 'Back to now',
     sourceHint: '"Source place" is used when the message has no place or time zone. "Tomorrow" / "next week" count from today in this place.',
     nowTitle: 'Now', manualTitle: 'Selected time', textTitle: n => `Results (${n})`,
@@ -1548,6 +1562,18 @@ function fillDT(dt) {
   $('#dtT').value = dt.toFormat('HH:mm');
   $('#dtRange').value = Math.round((dt.hour * 60 + dt.minute) / 15) * 15;
   $('#dtRangeLab').textContent = fmtTime(dt);
+  $('#dtDate').value = dt.toISODate(); $('#dtTime').value = dt.toFormat('HH:mm');
+  $('#dtDateLab').textContent = (dt.year !== DateTime.now().year ? dt.year + '/' : '') + fmtDateLong(dt);
+  $('#dtTimeLab').textContent = fmtTime(dt);
+}
+// 日時の選び方（設定で人ごとに変えられる）
+function applyDtStyle() {
+  const st = S.dtStyle || 'pill';
+  $('#dtPills').hidden = st === 'fields';
+  $('#manualDT').hidden = st !== 'fields';
+  $('.dt-slider').hidden = st !== 'slider';
+  $('.dt-quick').hidden = S.dtQuick === 'off';
+  $$('[data-pref]').forEach(sel => { sel.value = S[sel.dataset.pref] || sel.options[0].value; });
 }
 function fillDays(day) {
   const n = DateTime.fromObject({ year: +$('#dtY').value, month: +$('#dtM').value }).daysInMonth;
@@ -2333,6 +2359,12 @@ function setup() {
   $('#dtRange').addEventListener('input', e => { const m = +e.target.value; applyDT(dtFromFields().set({ hour: Math.floor(m / 60), minute: m % 60 })); });
   $$('[data-dd]').forEach(b => { b.onclick = () => applyDT(dtFromFields().plus({ days: +b.dataset.dd })); });
   $$('[data-dh]').forEach(b => { b.onclick = () => applyDT(dtFromFields().plus({ hours: +b.dataset.dh })); });
+  // カレンダー風：日付・時刻のボタンを押すと、端末いつもの選択画面が開く
+  $$('.pill input').forEach(inp => inp.addEventListener('click', () => { try { inp.showPicker?.(); } catch {} }));
+  $('#dtDate').addEventListener('change', e => { if (!e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); applyDT(dtFromFields().set({ year: y, month: m, day: d })); });
+  $('#dtTime').addEventListener('change', e => { if (!e.target.value) return; const [h, mi] = e.target.value.split(':').map(Number); applyDT(dtFromFields().set({ hour: h, minute: mi })); });
+  $$('[data-pref]').forEach(sel => sel.addEventListener('change', () => { S[sel.dataset.pref] = sel.value; save(); applyDtStyle(); }));
+  applyDtStyle();
   syncDTNow();
   $('#speechLang').onchange = e => { S.speechLang = e.target.value; save(); };
   $('#results').addEventListener('change', e => {
