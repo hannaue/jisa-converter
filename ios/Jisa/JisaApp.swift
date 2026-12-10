@@ -5,6 +5,11 @@ import UIKit
 struct JisaApp: App {
     @StateObject private var state = AppState.shared
 
+    init() {
+        // コントロールセンターのボタンが押されたら、コピーしている文章を変換する
+        JisaBridge.onPaste = { AppState.shared.show(text: UIPasteboard.general.string ?? "", ocr: false) }
+    }
+
     var body: some Scene {
         WindowGroup {
             WebView(target: state.target)
