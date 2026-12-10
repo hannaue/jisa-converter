@@ -7,12 +7,24 @@ enum JisaBridge {
     static var onPaste: (() -> Void)?
 }
 
+/// コントロールのボタンで開くアプリの画面
+enum JisaScreen: String, AppEnum {
+    case convertClipboard
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "時差の画面"
+    static let caseDisplayRepresentations: [JisaScreen: DisplayRepresentation] = [
+        .convertClipboard: "コピーした時間を変換",
+    ]
+}
+
 /// コントロールセンターのボタンなどから使う：コピーした文章を時差アプリで変換する。
-/// openAppWhenRun = true なので、押すとアプリが開き、この処理はアプリの中で実行される。
-struct ConvertClipboardIntent: AppIntent {
+/// Apple の推奨どおり OpenIntent にしているので、押すとアプリが開き、この処理はアプリの中で実行される。
+struct ConvertClipboardIntent: OpenIntent {
     static let title: LocalizedStringResource = "コピーした時間を変換"
     static let description = IntentDescription("コピーしている文章から日時を読み取り、登録した場所の時刻に変換します。")
-    static let openAppWhenRun: Bool = true
+
+    @Parameter(title: "画面", default: .convertClipboard)
+    var target: JisaScreen
 
     @MainActor
     func perform() async throws -> some IntentResult {
