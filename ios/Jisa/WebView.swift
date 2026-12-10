@@ -12,6 +12,8 @@ struct WebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
+        // アプリの中だと分かるようにする(サイトの訪問者として二重に数えないため)
+        config.applicationNameForUserAgent = "Mobile/15E148 JisaApp/1"
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
